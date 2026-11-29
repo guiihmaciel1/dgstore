@@ -287,6 +287,21 @@ class ConsignmentStockController extends Controller
             'available_quantity' => max(0, $item->available_quantity + $quantityDiff),
         ]));
 
+        if ($request->boolean('embed')) {
+            return redirect()
+                ->route('stock.consignment.edit', [$item, 'embed' => 1])
+                ->with('embed_saved', [
+                    'morph_type' => ConsignmentStockItem::class,
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'model' => $item->model,
+                    'storage' => $item->storage,
+                    'color' => $item->color,
+                    'condition' => $item->condition?->value ?? 'new',
+                    'stock' => $item->available_quantity,
+                ]);
+        }
+
         return redirect()
             ->route('stock.consignment.index')
             ->with('success', 'Item consignado atualizado com sucesso!');

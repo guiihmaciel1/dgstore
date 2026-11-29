@@ -22,12 +22,15 @@
             [x-cloak] { display: none !important; }
         </style>
     </head>
+    @php($embed = request()->boolean('embed'))
     <body class="font-sans antialiased bg-surface text-dg-100">
         <div class="min-h-screen">
-            @include('layouts.navigation')
-            @auth
-                <x-radar-py-banner />
-            @endauth
+            @unless($embed)
+                @include('layouts.navigation')
+                @auth
+                    <x-radar-py-banner />
+                @endauth
+            @endunless
 
             <!-- Page Heading -->
             @isset($header)
@@ -45,6 +48,18 @@
         </div>
         
         <!-- Botões Flutuantes + Modais -->
+        @if($embed)
+            {{-- Modo embed: página aberta em iframe (ex.: edição rápida no Marketing) --}}
+            <script>
+                window.dgEmbedClose = function () {
+                    window.parent.postMessage({ type: 'dg-embed-close' }, window.location.origin);
+                };
+                @if(session()->has('embed_saved'))
+                    window.parent.postMessage({ type: 'dg-embed-saved', payload: @json(session('embed_saved')) }, window.location.origin);
+                @endif
+            </script>
+        @endif
+        @if(! $embed)
         @auth
             <x-dollar-rate-modal />
             <x-import-calculator />
@@ -57,6 +72,7 @@
         @endauth
         <x-stone-fab-calculator />
         <x-idle-monitor />
+        @endif
 
         @stack('scripts')
 

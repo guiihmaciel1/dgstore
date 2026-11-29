@@ -152,9 +152,56 @@ class ProductController extends Controller
         $data = ProductData::fromArray($request->validated());
         $this->productService->update($product, $data);
 
+        if ($request->boolean('embed')) {
+            $product->refresh();
+
+            return redirect()
+                ->route('products.edit', [$product, 'embed' => 1])
+                ->with('embed_saved', [
+                    'morph_type' => Product::class,
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'model' => $product->model,
+                    'storage' => $product->storage,
+                    'color' => $product->color,
+                    'condition' => $product->condition->value,
+                    'stock' => $product->stock_quantity,
+                    'active' => (bool) $product->active,
+                    'listing' => $this->embedListingPayload(Product::class, $product->id),
+                ]);
+        }
+
         return redirect()
             ->route('products.show', $product)
             ->with('success', 'Produto atualizado com sucesso!');
+    }
+
+    /**
+     * Dados atuais do anúncio de seminovo, para a página de Marketing refletir
+     * o que o salvamento do produto sincronizou (preços, bateria, caixa, cabo).
+     */
+    private function embedListingPayload(string $type, string $id): ?array
+    {
+        $listing = \App\Domain\Marketing\Models\MarketingUsedListing::where('listable_type', $type)
+            ->where('listable_id', $id)
+            ->first();
+
+        if (! $listing) {
+            return null;
+        }
+
+        $data = [
+            'final_price' => $listing->final_price,
+            'battery_health' => $listing->battery_health,
+            'has_box' => (bool) $listing->has_box,
+            'has_cable' => (bool) $listing->has_cable,
+        ];
+
+        if (auth()->user()->role->isAdminGeral()) {
+            $data['cost_price'] = $listing->cost_price;
+        }
+
+        return $data;
     }
 
     public function destroy(Product $product): RedirectResponse

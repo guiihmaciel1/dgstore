@@ -5,12 +5,14 @@
             <!-- Cabeçalho compacto -->
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
                 <div style="display: flex; align-items: center;">
+                    @unless(request()->boolean('embed'))
                     <a href="{{ route('products.show', $product) }}" style="margin-right: 0.75rem; padding: 0.375rem; color: #818181; border-radius: 0.375rem;"
                        onmouseover="this.style.backgroundColor='#222222'" onmouseout="this.style.backgroundColor='transparent'">
                         <svg style="height: 1.25rem; width: 1.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                         </svg>
                     </a>
+                    @endunless
                     <div>
                         <h1 style="font-size: 1.25rem; font-weight: 700; color: #e3e3e3;">Editar Produto</h1>
                         <p style="font-size: 0.75rem; color: #818181;">{{ Str::limit($product->name, 50) }}</p>
@@ -18,11 +20,22 @@
                 </div>
             </div>
 
+            @if(request()->boolean('embed') && $errors->any())
+                <div style="margin-bottom: 0.75rem; padding: 0.625rem 0.875rem; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); border-radius: 0.5rem; font-size: 0.8125rem; color: #fca5a5;">
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
             <!-- Formulário -->
             <div style="background: #141414; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06);">
                 <form method="POST" action="{{ route('products.update', $product) }}">
                     @csrf
                     @method('PUT')
+                    @if(request()->boolean('embed'))
+                        <input type="hidden" name="embed" value="1">
+                    @endif
                     
                     <div style="padding: 1rem 1.25rem;">
                         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.875rem;">
@@ -264,11 +277,13 @@
                     <!-- Rodapé -->
                     <div style="padding: 0.75rem 1.25rem; background: #1a1a1a; border-top: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
                         <div style="display: flex; align-items: center; gap: 1rem;">
+                            @unless(request()->boolean('embed'))
                             <button type="button" onclick="if(confirm('Tem certeza que deseja excluir este produto?')) document.getElementById('delete-form').submit();"
                                     style="padding: 0.5rem 0.75rem; background: rgba(239,68,68,0.15); color: #fca5a5; font-weight: 500; font-size: 0.875rem; border-radius: 0.375rem; border: none; cursor: pointer;"
                                     onmouseover="this.style.background='rgba(239,68,68,0.15)'" onmouseout="this.style.background='rgba(239,68,68,0.15)'">
                                 Excluir
                             </button>
+                            @endunless
                             <label style="display: flex; align-items: center; cursor: pointer;">
                                 <input type="checkbox" name="active" value="1" {{ old('active', $product->active) ? 'checked' : '' }}
                                        style="width: 1rem; height: 1rem; border-radius: 0.25rem; margin-right: 0.375rem;">
@@ -276,10 +291,17 @@
                             </label>
                         </div>
                         <div style="display: flex; gap: 0.5rem;">
+                            @if(request()->boolean('embed'))
+                            <button type="button" onclick="window.dgEmbedClose && window.dgEmbedClose()"
+                               style="padding: 0.5rem 1rem; background: #141414; color: #a4a4a4; font-weight: 500; font-size: 0.875rem; border-radius: 0.375rem; border: 1px solid rgba(255,255,255,0.08); cursor: pointer;">
+                                Cancelar
+                            </button>
+                            @else
                             <a href="{{ route('products.show', $product) }}" 
                                style="padding: 0.5rem 1rem; background: #141414; color: #a4a4a4; font-weight: 500; font-size: 0.875rem; border-radius: 0.375rem; text-decoration: none; border: 1px solid rgba(255,255,255,0.08);">
                                 Cancelar
                             </a>
+                            @endif
                             <button type="submit" 
                                     style="padding: 0.5rem 1.25rem; background: #111827; color: white; font-weight: 500; font-size: 0.875rem; border-radius: 0.375rem; border: none; cursor: pointer;"
                                     onmouseover="this.style.background='#374151'" onmouseout="this.style.background='#111827'">

@@ -3,20 +3,33 @@
     <div class="py-6">
         <div class="px-6 lg:px-8">
             <div class="flex items-center mb-6">
+                @unless(request()->boolean('embed'))
                 <a href="{{ route('stock.consignment.index') }}" class="mr-3 p-2 text-dg-500 rounded-lg hover:bg-surface-overlay transition-colors">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                     </svg>
                 </a>
+                @endunless
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold text-dg-100">Editar Item Consignado</h1>
                     <p class="text-sm text-dg-500">{{ $item->full_name }}</p>
                 </div>
             </div>
 
+            @if(request()->boolean('embed') && $errors->any())
+                <div style="margin-bottom: 0.75rem; padding: 0.625rem 0.875rem; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); border-radius: 0.5rem; font-size: 0.8125rem; color: #fca5a5;">
+                    @foreach($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
             <form method="POST" action="{{ route('stock.consignment.update', $item) }}">
                 @csrf
                 @method('PUT')
+                @if(request()->boolean('embed'))
+                    <input type="hidden" name="embed" value="1">
+                @endif
 
                 <div x-data="{ condition: '{{ old('condition', $item->condition?->value ?? 'new') }}' }" style="background: #141414; border: 1px solid rgba(255,255,255,0.06); border-radius: 1rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;">
 
@@ -216,10 +229,17 @@
                     @endif
 
                     <div style="display: flex; justify-content: flex-end; gap: 0.75rem; padding-top: 0.5rem;">
+                        @if(request()->boolean('embed'))
+                        <button type="button" onclick="window.dgEmbedClose && window.dgEmbedClose()"
+                           style="padding: 0.625rem 1.5rem; color: #818181; font-size: 0.875rem; background: transparent; border: 1px solid rgba(255,255,255,0.06); border-radius: 0.5rem; cursor: pointer;">
+                            Cancelar
+                        </button>
+                        @else
                         <a href="{{ route('stock.consignment.index') }}"
                            style="padding: 0.625rem 1.5rem; color: #818181; font-size: 0.875rem; text-decoration: none; border: 1px solid rgba(255,255,255,0.06); border-radius: 0.5rem;">
                             Cancelar
                         </a>
+                        @endif
                         <button type="submit"
                                 style="padding: 0.625rem 1.5rem; background: #111827; color: white; border: none; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600; cursor: pointer;"
                                 onmouseover="this.style.background='#1f2937'" onmouseout="this.style.background='#111827'">

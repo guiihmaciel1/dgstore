@@ -33,17 +33,17 @@
 
             <!-- Tabs -->
             <div style="display: flex; gap: 0.25rem; margin-bottom: 1.5rem; border-bottom: 2px solid rgba(255,255,255,0.06); padding-bottom: 0;">
-                <button @click="tab = 'prices'" type="button"
-                        :style="tab === 'prices'
-                            ? 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; border: none; cursor: pointer; background: transparent; color: #e3e3e3; border-bottom: 2px solid #e3e3e3; margin-bottom: -2px;'
-                            : 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; background: transparent; color: #818181; border-bottom: 2px solid transparent; margin-bottom: -2px;'">
-                    Novos
-                </button>
                 <button @click="tab = 'used'" type="button"
                         :style="tab === 'used'
                             ? 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; border: none; cursor: pointer; background: transparent; color: #e3e3e3; border-bottom: 2px solid #e3e3e3; margin-bottom: -2px;'
                             : 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; background: transparent; color: #818181; border-bottom: 2px solid transparent; margin-bottom: -2px;'">
                     Seminovos
+                </button>
+                <button @click="tab = 'prices'" type="button"
+                        :style="tab === 'prices'
+                            ? 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; border: none; cursor: pointer; background: transparent; color: #e3e3e3; border-bottom: 2px solid #e3e3e3; margin-bottom: -2px;'
+                            : 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; background: transparent; color: #818181; border-bottom: 2px solid transparent; margin-bottom: -2px;'">
+                    Novos
                 </button>
                 <button @click="tab = 'resale'" type="button"
                         :style="tab === 'resale'
@@ -452,6 +452,34 @@
                 </div>
             </div>
 
+            <!-- Modal de Edição Rápida do Cadastro (iframe da tela de edição existente) -->
+            <div x-show="itemEdit.open" x-cloak
+                 style="position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 1rem;"
+                 @keydown.escape.window="if (itemEdit.open) closeItemEdit()">
+                <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.6);" @click="closeItemEdit()"></div>
+                <div style="position: relative; background: #0f0f0f; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; width: 100%; max-width: 1100px; height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.625rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                        <div style="min-width: 0;">
+                            <h3 style="font-size: 0.9375rem; font-weight: 700; color: #e3e3e3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" x-text="itemEdit.title"></h3>
+                            <p style="font-size: 0.7rem; color: #666666;" x-text="itemEdit.subtitle"></p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <a :href="itemEdit.fullUrl" target="_blank" rel="noopener"
+                               style="font-size: 0.75rem; color: #818181; text-decoration: none; padding: 0.25rem 0.5rem; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.375rem;">Abrir em nova aba</a>
+                            <button type="button" @click="closeItemEdit()" title="Fechar"
+                                    style="padding: 0.25rem; color: #818181; background: none; border: none; cursor: pointer;">
+                                <svg style="width: 1.25rem; height: 1.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <template x-if="itemEdit.open">
+                        <iframe :src="itemEdit.url" style="flex: 1; width: 100%; border: 0; background: #0a0a0a;"></iframe>
+                    </template>
+                </div>
+            </div>
+
             <!-- Modal de Imagens — Seminovos -->
             <div x-show="usedImgModal.open" x-cloak
                  style="position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;"
@@ -763,7 +791,17 @@
                              :style="(item.images || []).length === 0 ? 'border-left: 3px solid #dc2626; background: rgba(239,68,68,0.08);' : ''">
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
                                 <div style="flex: 1; min-width: 0;">
+                                    <div style="display: flex; align-items: center; gap: 0.375rem;">
                                     <div style="font-size: 0.9rem; font-weight: 700; color: #e3e3e3;" x-text="item.name"></div>
+                                    <button type="button" @click.stop="openItemEdit(item)" title="Editar cadastro"
+                                                    style="flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0.15rem; background: transparent; border: none; color: #666666; cursor: pointer; border-radius: 0.25rem;"
+                                                    onmouseover="this.style.color='#e3e3e3'" onmouseout="this.style.color='#666666'">
+                                                <svg style="width: 1rem; height: 1rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                </svg>
+                                            </button>
+                                    </div>
                                     <div style="display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; flex-wrap: wrap;">
                                         <span x-show="item.storage" style="font-size: 0.7rem; padding: 1px 6px; background: #222; color: #a4a4a4; border-radius: 4px;" x-text="item.storage"></span>
                                         <span x-show="item.color" style="font-size: 0.7rem; padding: 1px 6px; background: #222; color: #a4a4a4; border-radius: 4px;" x-text="item.color"></span>
@@ -860,7 +898,17 @@
                                                    style="width: 0.9rem; height: 0.9rem; accent-color: #e3e3e3; cursor: pointer;">
                                         </td>
                                         <td style="padding: 0.375rem 0.5rem; overflow: hidden;">
+                                            <div style="display: flex; align-items: center; gap: 0.25rem; min-width: 0;">
                                             <div style="font-size: 0.8125rem; font-weight: 600; color: #e3e3e3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" x-text="item.name"></div>
+                                            <button type="button" @click.stop="openItemEdit(item)" title="Editar cadastro"
+                                                    style="flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0.15rem; background: transparent; border: none; color: #666666; cursor: pointer; border-radius: 0.25rem;"
+                                                    onmouseover="this.style.color='#e3e3e3'" onmouseout="this.style.color='#666666'">
+                                                <svg style="width: 0.875rem; height: 0.875rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                </svg>
+                                            </button>
+                                            </div>
                                             <div style="font-size: 0.6875rem; color: #666666; display: flex; align-items: center; gap: 0.25rem; margin-top: 1px; flex-wrap: wrap;">
                                                 <span :style="item.condition === 'used'
                                                     ? 'font-size:0.6rem;font-weight:600;padding:1px 4px;border-radius:3px;background:rgba(245,158,11,0.15);color:#fbbf24;'
@@ -1061,8 +1109,53 @@
         const urlParams = new URLSearchParams(window.location.search);
 
         return {
-            tab: urlParams.get('tab') || 'prices',
+            tab: urlParams.get('tab') || 'used',
             mobileEdit: false,
+            itemEdit: { open: false, url: '', fullUrl: '', title: '', subtitle: '' },
+            _itemEditListener: null,
+
+            init() {
+                this._itemEditListener = (event) => {
+                    if (event.origin !== window.location.origin || !event.data) return;
+                    if (event.data.type === 'dg-embed-close') {
+                        this.closeItemEdit();
+                    } else if (event.data.type === 'dg-embed-saved') {
+                        this.applyItemEditSaved(event.data.payload || {});
+                        this.closeItemEdit();
+                    }
+                };
+                window.addEventListener('message', this._itemEditListener);
+            },
+
+            openItemEdit(item) {
+                const isConsignment = item.morph_type && item.morph_type.includes('ConsignmentStockItem');
+                const template = isConsignment
+                    ? '{{ route('stock.consignment.edit', '__ID__') }}'
+                    : '{{ route('products.edit', '__ID__') }}';
+                const fullUrl = template.replace('__ID__', encodeURIComponent(item.id));
+                this.itemEdit = {
+                    open: true,
+                    url: fullUrl + '?embed=1',
+                    fullUrl,
+                    title: [item.name, item.storage, item.color].filter(Boolean).join(' · '),
+                    subtitle: isConsignment ? 'Cadastro do item consignado' : 'Cadastro do produto',
+                };
+            },
+
+            closeItemEdit() {
+                this.itemEdit = { open: false, url: '', fullUrl: '', title: '', subtitle: '' };
+            },
+
+            applyItemEditSaved(payload) {
+                const item = this.usedItems.find(i => i.morph_type === payload.morph_type && String(i.id) === String(payload.id));
+                if (!item) return;
+                ['name', 'model', 'storage', 'color', 'condition', 'stock'].forEach(k => {
+                    if (k in payload) item[k] = payload[k];
+                });
+                if (payload.listing) {
+                    Object.keys(payload.listing).forEach(k => { item.listing[k] = payload.listing[k]; });
+                }
+            },
             priceSearch: '',
             priceCategoryFilter: urlParams.get('category') || 'iphone',
             priceCategories,
