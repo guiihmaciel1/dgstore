@@ -16,6 +16,7 @@ use App\Domain\Supplier\Services\QuotationService;
 use App\Http\Controllers\Controller;
 use App\Presentation\Http\Requests\StoreReservationRequest;
 use App\Presentation\Http\Requests\UpdateReservationRequest;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -225,6 +226,57 @@ class ReservationController extends Controller
                 ->back()
                 ->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Reserva rápida de um único produto (aba Seminovos do Marketing).
+     * O sinal informado é registrado como pagamento, entrando no financeiro.
+     */
+    public function storeQuick(Request $request): JsonResponse
+    {
+        $validated = $request->validate(array_merge([
+            'product_id' => ['required', 'exists:products,id'],
+            'sale_price' => ['required', 'numeric', 'min:0.01'],
+            'customer_id' => ['required', 'exists:customers,id'],
+            'deposit_amount' => ['required', 'numeric', 'min:0'],
+            'payment_method' => ['nullable', 'in:cash,credit_card,debit_card,pix,bank_transfer'],
+            'expires_at' => ['required', 'date', 'after:today'],
+            'notes' => ['nullable', 'string'],
+        ], array_intersect_key((new StoreReservationRequest())->rules(), array_flip([
+            'negotiation_snapshot_id',
+            'trade_in_model',
+            'trade_in_storage',
+            'trade_in_color',
+            'trade_in_battery',
+            'trade_in_value',
+            'payment_simulation',
+        ]))), [
+            'customer_id.required' => 'Selecione ou cadastre o cliente.',
+        ], (new StoreReservationRequest())->attributes());
+
+        $product = Product::findOrFail($validated['product_id']);
+
+        try {
+            $reservation = $this->reservationService->create(array_merge($validated, [
+                'user_id' => auth()->id(),
+                'items' => [[
+                    'product_id' => $product->id,
+                    'cost_price' => $product->final_cost ?? 0,
+                    'sale_price' => $validated['sale_price'],
+                ]],
+                'initial_payment' => $validated['deposit_amount'],
+                'payment_method' => $validated['payment_method'] ?? 'pix',
+            ]));
+        } catch (\Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'id' => $reservation->id,
+            'reservation_number' => $reservation->reservation_number,
+            'deposit_paid' => (float) $reservation->deposit_paid,
+            'url' => route('reservations.show', $reservation),
+        ]);
     }
 
     public function searchCustomers(Request $request)

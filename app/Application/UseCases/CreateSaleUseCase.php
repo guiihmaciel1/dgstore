@@ -123,11 +123,14 @@ class CreateSaleUseCase
                 );
             }
 
-            // Se não for pagamento misto, registrar valor total com método principal
-            if ((float) $sale->cash_payment <= 0 && (float) $sale->pix_payment <= 0 && (float) $sale->card_payment <= 0) {
+            // Se não for pagamento misto, registrar valor total com método principal.
+            // O sinal da reserva (deposit_paid) já entrou no financeiro quando foi pago.
+            $remainingTotal = max(0, (float) $sale->total - (float) $sale->deposit_paid);
+            if ((float) $sale->cash_payment <= 0 && (float) $sale->pix_payment <= 0 && (float) $sale->card_payment <= 0
+                && $remainingTotal > 0) {
                 $this->financeService->registerSaleIncome(
                     userId: $sale->user_id,
-                    amount: (float) $sale->total,
+                    amount: $remainingTotal,
                     description: $description,
                     referenceId: $sale->id,
                     paymentMethod: $sale->payment_method?->value,

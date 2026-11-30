@@ -114,6 +114,16 @@
                             </div>
                         </div>
 
+                        <!-- Simulação feita para o cliente -->
+                        <div style="background: #141414; border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.06);">
+                            <div style="padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.06); border-radius: 0.75rem 0.75rem 0 0;">
+                                <h3 style="font-weight: 600; color: #e3e3e3;">Simulação feita para o cliente</h3>
+                            </div>
+                            <div style="padding: 1.25rem;">
+                                @include('reservations.partials.simulation-fields')
+                            </div>
+                        </div>
+
                         <!-- Observações -->
                         <div style="background: #141414; border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.06);">
                             <div style="padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.06); border-radius: 0.75rem 0.75rem 0 0;">
@@ -235,6 +245,24 @@
     <script>
         function editReservationForm() {
             return {
+                ...reservationSimulation({!! json_encode([
+                    'negotiation_snapshot_id' => old('negotiation_snapshot_id', $reservation->negotiation_snapshot_id),
+                    'trade_in_model' => old('trade_in_model', $reservation->trade_in_model),
+                    'trade_in_storage' => old('trade_in_storage', $reservation->trade_in_storage),
+                    'trade_in_color' => old('trade_in_color', $reservation->trade_in_color),
+                    'trade_in_battery' => old('trade_in_battery', $reservation->trade_in_battery),
+                    'trade_in_value' => old('trade_in_value', $reservation->trade_in_value),
+                    'payment_simulation' => old('payment_simulation', $reservation->payment_simulation),
+                ]) !!}),
+
+                init() {
+                    if (this.customerId) this.loadSimulations(this.customerId);
+                },
+
+                onSimulationApplied(s) {
+                    if (parseFloat(s.product_price) > 0) this.productPrice = parseFloat(s.product_price);
+                },
+
                 // Cliente
                 customerId: '{{ old('customer_id', $reservation->customer_id) }}',
                 customerSearch: '',
@@ -268,6 +296,7 @@
                     this.selectedCustomer = customer;
                     this.customerSearch = '';
                     this.customerResults = [];
+                    this.loadSimulations(customer.id);
                 },
 
                 clearCustomer() {

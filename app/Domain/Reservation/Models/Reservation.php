@@ -35,6 +35,13 @@ class Reservation extends Model
         'expires_at',
         'converted_sale_id',
         'notes',
+        'negotiation_snapshot_id',
+        'trade_in_model',
+        'trade_in_storage',
+        'trade_in_color',
+        'trade_in_battery',
+        'trade_in_value',
+        'payment_simulation',
     ];
 
     protected function casts(): array
@@ -45,6 +52,8 @@ class Reservation extends Model
             'cost_price' => 'decimal:2',
             'deposit_amount' => 'decimal:2',
             'deposit_paid' => 'decimal:2',
+            'trade_in_value' => 'decimal:2',
+            'trade_in_battery' => 'integer',
             'expires_at' => 'date',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',

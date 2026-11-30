@@ -29,6 +29,7 @@ readonly class SaleData
         public float $pixPayment = 0,
         public float $cardPayment = 0,
         public ?string $cashPaymentMethod = null,
+        public float $depositPaid = 0,
         public array $tradeIns = [],
         public PaymentStatus $paymentStatus = PaymentStatus::Pending,
         public int $installments = 1,
@@ -75,6 +76,7 @@ readonly class SaleData
             pixPayment: (float) ($data['pix_payment'] ?? 0),
             cardPayment: (float) ($data['card_payment'] ?? 0),
             cashPaymentMethod: !empty($data['cash_payment_method']) ? $data['cash_payment_method'] : null,
+            depositPaid: (float) ($data['deposit_paid'] ?? 0),
             tradeIns: $tradeIns,
             paymentStatus: isset($data['payment_status'])
                 ? ($data['payment_status'] instanceof PaymentStatus

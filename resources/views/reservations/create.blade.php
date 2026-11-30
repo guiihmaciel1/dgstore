@@ -247,6 +247,17 @@
                             </div>
                         </div>
 
+                        <!-- Simulação feita para o cliente -->
+                        <div style="background: #141414; border-radius: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06);">
+                            <div style="padding: 0.75rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                                <span style="font-weight: 600; color: #e3e3e3;">Simulação feita para o cliente</span>
+                                <span style="font-size: 0.75rem; color: #666666; margin-left: 0.375rem;">trade-in e condição de pagamento</span>
+                            </div>
+                            <div style="padding: 1.25rem;">
+                                @include('reservations.partials.simulation-fields')
+                            </div>
+                        </div>
+
                         <!-- Observações -->
                         <div style="background: #141414; border-radius: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); padding: 1.25rem;">
                             <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.5rem;">Observações (opcional)</label>
@@ -415,6 +426,22 @@
     <script>
         function reservationForm() {
             return {
+                ...reservationSimulation({!! json_encode([
+                    'negotiation_snapshot_id' => old('negotiation_snapshot_id'),
+                    'trade_in_model' => old('trade_in_model'),
+                    'trade_in_storage' => old('trade_in_storage'),
+                    'trade_in_color' => old('trade_in_color'),
+                    'trade_in_battery' => old('trade_in_battery'),
+                    'trade_in_value' => old('trade_in_value'),
+                    'payment_simulation' => old('payment_simulation'),
+                ]) !!}),
+
+                onSimulationApplied(s) {
+                    if (this.items.length === 1 && parseFloat(s.product_price) > 0) {
+                        this.items[0].sale_price = parseFloat(s.product_price);
+                    }
+                },
+
                 customerId: '',
                 customerSearch: '',
                 customerResults: [],
@@ -481,6 +508,7 @@
                     this.selectedCustomer = customer;
                     this.customerSearch = '';
                     this.customerResults = [];
+                    this.loadSimulations(customer.id);
                 },
 
                 clearCustomer() {

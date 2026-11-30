@@ -518,6 +518,12 @@
                             <td class="text-right"><strong>{{ $sale->formatted_card_payment }}</strong></td>
                         </tr>
                         @endif
+                        @if($sale->deposit_paid > 0)
+                        <tr>
+                            <td>Sinal (reserva):</td>
+                            <td class="text-right"><strong>{{ $sale->formatted_deposit_paid }}</strong></td>
+                        </tr>
+                        @endif
                         @if($sale->hasTradeIn())
                         <tr>
                             <td>Trade-in:</td>

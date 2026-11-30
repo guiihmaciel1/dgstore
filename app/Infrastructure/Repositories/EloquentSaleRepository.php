@@ -83,6 +83,7 @@ class EloquentSaleRepository implements SaleRepositoryInterface
                 'pix_payment' => $data->pixPayment,
                 'card_payment' => $data->cardPayment,
                 'cash_payment_method' => $data->cashPaymentMethod,
+                'deposit_paid' => $data->depositPaid,
                 'total' => $total,
                 'payment_method' => $data->paymentMethod,
                 'payment_status' => $data->paymentStatus,

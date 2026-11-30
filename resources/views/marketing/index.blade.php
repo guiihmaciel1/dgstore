@@ -452,12 +452,139 @@
                 </div>
             </div>
 
+            <!-- Modais de assistência (reaproveitados da listagem de produtos) -->
+            @include('products.partials.repair-modals')
+
+            <!-- Modal de Reserva Rápida — Seminovos -->
+            <div x-show="reserve.open" x-cloak
+                 style="position: fixed; inset: 0; z-index: 110;"
+                 @keydown.escape.window="if (reserve.open) closeReserve()">
+                <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.6);" @click="closeReserve()"></div>
+                <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; pointer-events: none;">
+                <form @submit.prevent="submitReserve()"
+                      style="pointer-events: auto; position: relative; background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.875rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                        <div style="min-width: 0;">
+                            <h3 style="font-size: 1rem; font-weight: 700; color: #e3e3e3;">Reservar aparelho</h3>
+                            <p style="font-size: 0.75rem; color: #818181;" x-text="reserve.item ? itemLabel(reserve.item) : ''"></p>
+                        </div>
+                        <button type="button" @click="closeReserve()" title="Fechar" style="padding: 0.25rem; color: #818181; background: none; border: none; cursor: pointer;">
+                            <svg style="width: 1.25rem; height: 1.25rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <div style="padding: 1rem 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem;">
+                        <!-- Cliente -->
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Cliente <span style="color: #fca5a5;">*</span></label>
+                            <template x-if="reserve.customer">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.35); border-radius: 0.5rem;">
+                                    <div style="min-width: 0;">
+                                        <div style="font-size: 0.875rem; font-weight: 600; color: #e3e3e3;" x-text="reserve.customer.name"></div>
+                                        <div style="font-size: 0.75rem; color: #818181;" x-text="reserve.customer.phone"></div>
+                                    </div>
+                                    <button type="button" @click="clearReserveCustomer()" style="font-size: 0.75rem; color: #818181; background: none; border: none; cursor: pointer;">Trocar</button>
+                                </div>
+                            </template>
+                            <div x-show="!reserve.customer && !reserve.newCustomer.open" style="position: relative;">
+                                <input type="text" x-model="reserve.customerSearch" @input.debounce.300ms="searchReserveCustomers()"
+                                       placeholder="Buscar por nome ou telefone..." style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box;">
+                                <div x-show="reserve.customerResults.length > 0 || reserve.customerSearched" x-cloak
+                                     style="position: absolute; left: 0; right: 0; top: 100%; margin-top: 0.25rem; z-index: 5; background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1); border-radius: 0.5rem; max-height: 14rem; overflow-y: auto;">
+                                    <template x-for="c in reserve.customerResults" :key="c.id">
+                                        <button type="button" @click="selectReserveCustomer(c)"
+                                                style="display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; background: none; border: none; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer;"
+                                                onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='none'">
+                                            <span style="font-size: 0.8125rem; color: #e3e3e3;" x-text="c.name"></span>
+                                            <span style="font-size: 0.75rem; color: #818181; margin-left: 0.375rem;" x-text="c.phone"></span>
+                                        </button>
+                                    </template>
+                                    <div x-show="reserve.customerSearched && reserve.customerResults.length === 0" style="padding: 0.5rem 0.75rem; font-size: 0.75rem; color: #818181;">Nenhum cliente encontrado.</div>
+                                    <button type="button" @click="openNewReserveCustomer()"
+                                            style="display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; background: none; border: none; color: #60a5fa; font-size: 0.8125rem; font-weight: 600; cursor: pointer;">+ Cadastrar novo cliente</button>
+                                </div>
+                            </div>
+                            <button type="button" x-show="!reserve.customer && !reserve.newCustomer.open && !reserve.customerSearch" @click="openNewReserveCustomer()"
+                                    style="margin-top: 0.375rem; font-size: 0.75rem; color: #60a5fa; background: none; border: none; cursor: pointer; padding: 0;">+ Cadastrar novo cliente</button>
+                            <div x-show="!reserve.customer && reserve.newCustomer.open" x-cloak
+                                 style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 0.5rem; padding: 0.75rem; background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.25); border-radius: 0.5rem;">
+                                <div>
+                                    <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Nome</label>
+                                    <input type="text" x-model="reserve.newCustomer.name" maxlength="255" style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box;">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Telefone (DDD)</label>
+                                    <input type="tel" x-model="reserve.newCustomer.phone" placeholder="17999999999" style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box;">
+                                </div>
+                                <div style="grid-column: span 2; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                                    <button type="button" @click="reserve.newCustomer.open = false" style="padding: 0.375rem 0.75rem; background: transparent; color: #a4a4a4; border: 1px solid rgba(255,255,255,0.1); border-radius: 0.375rem; font-size: 0.75rem; cursor: pointer;">Cancelar</button>
+                                    <button type="button" @click="createReserveCustomer()" :disabled="reserve.newCustomer.saving"
+                                            style="padding: 0.375rem 0.75rem; background: #2563eb; color: #fff; border: none; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 600; cursor: pointer;"
+                                            x-text="reserve.newCustomer.saving ? 'Salvando...' : 'Cadastrar cliente'"></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Valores -->
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem;">
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Valor de venda (R$) <span style="color: #fca5a5;">*</span></label>
+                                <input type="number" x-model="reserve.salePrice" min="0.01" step="0.01" required style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Reservado até <span style="color: #fca5a5;">*</span></label>
+                                <input type="date" x-model="reserve.expiresAt" min="{{ date('Y-m-d', strtotime('+1 day')) }}" required style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Sinal pago (R$)</label>
+                                <input type="number" x-model="reserve.deposit" min="0" step="0.01" placeholder="0,00" style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Forma do sinal</label>
+                                <select x-model="reserve.paymentMethod" :disabled="!(parseFloat(reserve.deposit) > 0)" style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box;">
+                                    @foreach(\App\Domain\Sale\Enums\PaymentMethod::cases() as $method)
+                                        @if(in_array($method->value, ['pix', 'cash', 'debit_card', 'credit_card', 'bank_transfer'], true))
+                                            <option value="{{ $method->value }}">{{ $method->label() }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <p style="font-size: 0.7rem; color: #666666; margin-top: -0.5rem;">O sinal entra no financeiro agora e vem como "sinal já pago" quando a reserva virar venda.</p>
+
+                        <!-- Simulação -->
+                        <div>
+                            <div style="font-size: 0.8125rem; font-weight: 600; color: #e3e3e3; margin-bottom: 0.5rem;">Simulação feita para o cliente</div>
+                            @include('reservations.partials.simulation-fields')
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; font-weight: 500; color: #a4a4a4; margin-bottom: 0.25rem;">Observações</label>
+                            <textarea x-model="reserve.notes" rows="2" style="width: 100%; padding: 0.5rem 0.625rem; background: #1a1a1a; color: #e3e3e3; border: 1px solid rgba(255,255,255,0.08); border-radius: 0.5rem; font-size: 0.8125rem; box-sizing: border-box; resize: vertical;"></textarea>
+                        </div>
+
+                        <div x-show="reserve.error" x-cloak
+                             style="padding: 0.5rem 0.75rem; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); border-radius: 0.5rem; font-size: 0.8125rem; color: #fca5a5; white-space: pre-line;"
+                             x-text="reserve.error"></div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.875rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.06);">
+                        <button type="button" @click="closeReserve()" style="padding: 0.5rem 1rem; background: transparent; color: #a4a4a4; border: 1px solid rgba(255,255,255,0.1); border-radius: 0.5rem; font-size: 0.875rem; cursor: pointer;">Cancelar</button>
+                        <button type="submit" :disabled="reserve.saving"
+                                style="padding: 0.5rem 1.25rem; background: #2563eb; color: #fff; border: none; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600; cursor: pointer;"
+                                x-text="reserve.saving ? 'Reservando...' : 'Confirmar reserva'"></button>
+                    </div>
+                </form>
+                </div>
+            </div>
+
             <!-- Modal de Edição Rápida do Cadastro (iframe da tela de edição existente) -->
             <div x-show="itemEdit.open" x-cloak
-                 style="position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 1rem;"
+                 style="position: fixed; inset: 0; z-index: 110;"
                  @keydown.escape.window="if (itemEdit.open) closeItemEdit()">
                 <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.6);" @click="closeItemEdit()"></div>
-                <div style="position: relative; background: #0f0f0f; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; width: 100%; max-width: 1100px; height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);">
+                <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; pointer-events: none;">
+                <div style="pointer-events: auto; position: relative; background: #0f0f0f; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; width: 100%; max-width: 1100px; height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);">
                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.625rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
                         <div style="min-width: 0;">
                             <h3 style="font-size: 0.9375rem; font-weight: 700; color: #e3e3e3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" x-text="itemEdit.title"></h3>
@@ -477,6 +604,7 @@
                     <template x-if="itemEdit.open">
                         <iframe :src="itemEdit.url" style="flex: 1; width: 100%; border: 0; background: #0a0a0a;"></iframe>
                     </template>
+                </div>
                 </div>
             </div>
 
@@ -801,6 +929,22 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                                 </svg>
                                             </button>
+                                            <template x-if="isStockProduct(item) && (item.in_repair || item.can_repair)">
+                                                <button type="button"
+                                                        @click.stop="item.in_repair ? openRepairReturnModal(item.id, itemLabel(item)) : openRepairSendModal(item.id, itemLabel(item))"
+                                                        :title="item.in_repair ? 'Voltou da assistência' : 'Enviar para assistência'"
+                                                        :style="'flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0.15rem; background: transparent; border: none; cursor: pointer; border-radius: 0.25rem; color: ' + (item.in_repair ? '#fb923c' : '#666666') + ';'"
+                                                        onmouseover="this.style.color='#fb923c'" @mouseout="$el.style.color = item.in_repair ? '#fb923c' : '#666666'">
+                                                    <svg style="width: 0.95rem; height: 0.95rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085"/></svg>
+                                                </button>
+                                            </template>
+                                            <template x-if="isStockProduct(item) && !item.reserved && !item.in_repair">
+                                                <button type="button" @click.stop="openReserve(item)" title="Reservar"
+                                                        style="flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0.15rem; background: transparent; border: none; color: #666666; cursor: pointer; border-radius: 0.25rem;"
+                                                        onmouseover="this.style.color='#60a5fa'" onmouseout="this.style.color='#666666'">
+                                                    <svg style="width: 0.95rem; height: 0.95rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                                                </button>
+                                            </template>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; flex-wrap: wrap;">
                                         <span x-show="item.storage" style="font-size: 0.7rem; padding: 1px 6px; background: #222; color: #a4a4a4; border-radius: 4px;" x-text="item.storage"></span>
@@ -813,6 +957,9 @@
                                             <span style="font-size:0.65rem;font-weight:600;padding:1px 5px;border-radius:4px;background:rgba(139,92,246,0.15);color:#c4b5fd;">Consig.</span>
                                         </template>
                                         <span x-show="item.in_repair" class="repair-badge">🔧 Na assistência</span>
+                                        <a x-show="item.reserved" x-cloak :href="reservationUrl(item)" @click.stop
+                                           style="font-size:0.65rem;font-weight:600;padding:1px 5px;border-radius:4px;background:rgba(59,130,246,0.15);color:#93c5fd;text-decoration:none;"
+                                           x-text="'Reservado' + (item.reservation_number ? ' #' + item.reservation_number : '')"></a>
                                     </div>
                                 </div>
                                 <div style="text-align: right; flex-shrink: 0;">
@@ -908,6 +1055,22 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                                 </svg>
                                             </button>
+                                            <template x-if="isStockProduct(item) && (item.in_repair || item.can_repair)">
+                                                <button type="button"
+                                                        @click.stop="item.in_repair ? openRepairReturnModal(item.id, itemLabel(item)) : openRepairSendModal(item.id, itemLabel(item))"
+                                                        :title="item.in_repair ? 'Voltou da assistência' : 'Enviar para assistência'"
+                                                        :style="'flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0.15rem; background: transparent; border: none; cursor: pointer; border-radius: 0.25rem; color: ' + (item.in_repair ? '#fb923c' : '#666666') + ';'"
+                                                        onmouseover="this.style.color='#fb923c'" @mouseout="$el.style.color = item.in_repair ? '#fb923c' : '#666666'">
+                                                    <svg style="width: 0.95rem; height: 0.95rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085"/></svg>
+                                                </button>
+                                            </template>
+                                            <template x-if="isStockProduct(item) && !item.reserved && !item.in_repair">
+                                                <button type="button" @click.stop="openReserve(item)" title="Reservar"
+                                                        style="flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0.15rem; background: transparent; border: none; color: #666666; cursor: pointer; border-radius: 0.25rem;"
+                                                        onmouseover="this.style.color='#60a5fa'" onmouseout="this.style.color='#666666'">
+                                                    <svg style="width: 0.95rem; height: 0.95rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                                                </button>
+                                            </template>
                                             </div>
                                             <div style="font-size: 0.6875rem; color: #666666; display: flex; align-items: center; gap: 0.25rem; margin-top: 1px; flex-wrap: wrap;">
                                                 <span :style="item.condition === 'used'
@@ -920,6 +1083,9 @@
                                                     <span style="font-size:0.6rem;font-weight:600;padding:1px 4px;border-radius:3px;background:rgba(139,92,246,0.15);color:#c4b5fd;">Consig.</span>
                                                 </template>
                                                 <span x-show="item.in_repair" class="repair-badge">🔧 Na assistência</span>
+                                        <a x-show="item.reserved" x-cloak :href="reservationUrl(item)" @click.stop
+                                           style="font-size:0.65rem;font-weight:600;padding:1px 5px;border-radius:4px;background:rgba(59,130,246,0.15);color:#93c5fd;text-decoration:none;"
+                                           x-text="'Reservado' + (item.reservation_number ? ' #' + item.reservation_number : '')"></a>
                                             </div>
                                         </td>
                                         <td style="padding: 0.375rem 0.375rem; text-align: center;">
@@ -972,8 +1138,8 @@
                                         </td>
                                         <td style="padding: 0.375rem 0.25rem; text-align: center;">
                                             <button type="button" @click="copyUsedToWhatsApp(item)"
-                                                    :disabled="!!item.in_repair"
-                                                    :class="item.in_repair ? 'repair-blocked' : ''"
+                                                    :disabled="!!item.in_repair || !!item.reserved"
+                                                    :class="(item.in_repair || item.reserved) ? 'repair-blocked' : ''"
                                                     :style="item._copied
                                                         ? 'padding:0.25rem;background:none;border:none;cursor:default;color:#059669;'
                                                         : 'padding:0.25rem;background:none;border:none;cursor:pointer;color:#666666;border-radius:0.25rem;'"
@@ -1113,6 +1279,162 @@
             mobileEdit: false,
             itemEdit: { open: false, url: '', fullUrl: '', title: '', subtitle: '' },
             _itemEditListener: null,
+
+            ...reservationSimulation({}),
+            reserve: {
+                open: false, item: null, saving: false, error: '',
+                customer: null, customerSearch: '', customerResults: [], customerSearched: false,
+                newCustomer: { open: false, name: '', phone: '', saving: false },
+                salePrice: '', deposit: '', paymentMethod: 'pix', expiresAt: '', notes: '',
+            },
+
+            isStockProduct(item) {
+                return !!item.morph_type && !item.morph_type.includes('ConsignmentStockItem');
+            },
+
+            itemLabel(item) {
+                return [item.name, item.storage, item.color].filter(Boolean).join(' ');
+            },
+
+            reservationUrl(item) {
+                return item.reservation_id ? '{{ route('reservations.show', '__ID__') }}'.replace('__ID__', item.reservation_id) : '#';
+            },
+
+            openReserve(item) {
+                this.sim = reservationSimulation({}).sim;
+                this.simulations = [];
+                this.reserve = {
+                    open: true, item, saving: false, error: '',
+                    customer: null, customerSearch: '', customerResults: [], customerSearched: false,
+                    newCustomer: { open: false, name: '', phone: '', saving: false },
+                    salePrice: item.listing.final_price || '',
+                    deposit: '', paymentMethod: 'pix',
+                    expiresAt: '{{ date('Y-m-d', strtotime('+7 days')) }}',
+                    notes: '',
+                };
+            },
+
+            closeReserve() {
+                this.reserve.open = false;
+            },
+
+            onSimulationApplied(s) {
+                if (parseFloat(s.product_price) > 0) this.reserve.salePrice = parseFloat(s.product_price);
+            },
+
+            async searchReserveCustomers() {
+                const q = this.reserve.customerSearch.trim();
+                this.reserve.customerSearched = false;
+                if (q.length < 2) { this.reserve.customerResults = []; return; }
+                try {
+                    const res = await fetch('{{ route('reservations.search-customers') }}?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } });
+                    this.reserve.customerResults = await res.json();
+                    this.reserve.customerSearched = true;
+                } catch (e) {
+                    console.error('Erro ao buscar clientes:', e);
+                }
+            },
+
+            selectReserveCustomer(c) {
+                this.reserve.customer = c;
+                this.reserve.customerSearch = '';
+                this.reserve.customerResults = [];
+                this.reserve.customerSearched = false;
+                this.reserve.newCustomer.open = false;
+                this.loadSimulations(c.id);
+            },
+
+            clearReserveCustomer() {
+                this.reserve.customer = null;
+                this.simulations = [];
+                this.sim.negotiation_snapshot_id = '';
+            },
+
+            openNewReserveCustomer() {
+                const typed = this.reserve.customerSearch.trim();
+                const digits = typed.replace(/\D/g, '');
+                this.reserve.newCustomer = {
+                    open: true,
+                    name: digits.length >= 8 ? '' : typed,
+                    phone: digits.length >= 8 ? digits : '',
+                    saving: false,
+                };
+                this.reserve.customerResults = [];
+                this.reserve.customerSearched = false;
+            },
+
+            async createReserveCustomer() {
+                const nc = this.reserve.newCustomer;
+                const phone = (nc.phone || '').replace(/\D/g, '');
+                if (!nc.name.trim() || phone.length < 10) {
+                    this.reserve.error = 'Informe nome e telefone com DDD (10 ou 11 dígitos) do novo cliente.';
+                    return;
+                }
+                nc.saving = true;
+                this.reserve.error = '';
+                try {
+                    const res = await fetch('{{ route('customers.store-quick') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        },
+                        body: JSON.stringify({ name: nc.name.trim(), phone }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        this.reserve.error = data.errors ? Object.values(data.errors).flat().join('\n') : (data.message || 'Erro ao cadastrar cliente.');
+                        return;
+                    }
+                    this.selectReserveCustomer(data);
+                } catch (e) {
+                    this.reserve.error = 'Erro de conexão ao cadastrar cliente.';
+                } finally {
+                    nc.saving = false;
+                }
+            },
+
+            async submitReserve() {
+                const r = this.reserve;
+                if (!r.customer) { r.error = 'Selecione ou cadastre o cliente.'; return; }
+                if (!(parseFloat(r.salePrice) > 0)) { r.error = 'Informe o valor de venda.'; return; }
+                r.saving = true;
+                r.error = '';
+                try {
+                    const res = await fetch('{{ route('reservations.store-quick') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        },
+                        body: JSON.stringify({
+                            product_id: r.item.id,
+                            customer_id: r.customer.id,
+                            sale_price: r.salePrice,
+                            deposit_amount: parseFloat(r.deposit) || 0,
+                            payment_method: r.paymentMethod,
+                            expires_at: r.expiresAt,
+                            notes: r.notes || null,
+                            ...this.simulationPayload(),
+                        }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        r.error = data.errors ? Object.values(data.errors).flat().join('\n') : (data.message || 'Erro ao criar reserva.');
+                        return;
+                    }
+                    r.item.reserved = true;
+                    r.item.reservation_id = data.id;
+                    r.item.reservation_number = data.reservation_number;
+                    r.open = false;
+                } catch (e) {
+                    r.error = 'Erro de conexão ao criar reserva.';
+                } finally {
+                    r.saving = false;
+                }
+            },
 
             init() {
                 this._itemEditListener = (event) => {
@@ -1699,13 +2021,19 @@
             },
 
             _blockedByRepair(item) {
-                if (!item.in_repair) return false;
-                alert('Este aparelho está na assistência e não pode ser divulgado até voltar.');
-                return true;
+                if (item.in_repair) {
+                    alert('Este aparelho está na assistência e não pode ser divulgado até voltar.');
+                    return true;
+                }
+                if (item.reserved) {
+                    alert('Este aparelho está reservado e não pode ser divulgado.');
+                    return true;
+                }
+                return false;
             },
 
             copyUsedListToWhatsApp() {
-                const visibleItems = this.usedItems.filter(i => !i.in_repair && i.listing.visible && i.listing.final_price);
+                const visibleItems = this.usedItems.filter(i => !i.in_repair && !i.reserved && i.listing.visible && i.listing.final_price);
 
                 if (visibleItems.length === 0) {
                     alert('Nenhum seminovo marcado como "Na Lista" com preço final.');
@@ -1813,7 +2141,7 @@
             },
 
             printUsedLabels() {
-                const visibleItems = this.usedItems.filter(i => !i.in_repair && i.listing.visible && i.listing.final_price);
+                const visibleItems = this.usedItems.filter(i => !i.in_repair && !i.reserved && i.listing.visible && i.listing.final_price);
 
                 if (visibleItems.length === 0) {
                     alert('Nenhum seminovo marcado como "Na Lista" com preço final.');
@@ -2154,7 +2482,7 @@
             },
 
             copyResaleSeminovos() {
-                const visibleUsed = this.resaleUsed.filter(u => !u.in_repair && u.resale.visible && u.resale.resale_price);
+                const visibleUsed = this.resaleUsed.filter(u => !u.in_repair && !u.reserved && u.resale.visible && u.resale.resale_price);
 
                 if (visibleUsed.length === 0) {
                     alert('Nenhum seminovo marcado como visível com preço.');

@@ -23,6 +23,13 @@ class UpdateReservationRequest extends FormRequest
             'deposit_amount' => ['required', 'numeric', 'min:0'],
             'expires_at' => ['required', 'date'],
             'notes' => ['nullable', 'string'],
+            'negotiation_snapshot_id' => ['nullable', 'exists:negotiation_snapshots,id'],
+            'trade_in_model' => ['nullable', 'string', 'max:255'],
+            'trade_in_storage' => ['nullable', 'string', 'max:50'],
+            'trade_in_color' => ['nullable', 'string', 'max:100'],
+            'trade_in_battery' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'trade_in_value' => ['nullable', 'numeric', 'min:0'],
+            'payment_simulation' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -36,6 +43,12 @@ class UpdateReservationRequest extends FormRequest
             'deposit_amount' => 'valor do sinal',
             'expires_at' => 'data limite',
             'notes' => 'observações',
+            'trade_in_model' => 'modelo do trade-in',
+            'trade_in_storage' => 'armazenamento do trade-in',
+            'trade_in_color' => 'cor do trade-in',
+            'trade_in_battery' => 'bateria do trade-in',
+            'trade_in_value' => 'valor do trade-in',
+            'payment_simulation' => 'condição de pagamento',
         ];
     }
 }

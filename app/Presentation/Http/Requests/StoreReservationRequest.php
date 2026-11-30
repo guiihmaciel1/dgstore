@@ -26,6 +26,13 @@ class StoreReservationRequest extends FormRequest
             'initial_payment' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'in:cash,credit_card,debit_card,pix,bank_transfer'],
             'notes' => ['nullable', 'string'],
+            'negotiation_snapshot_id' => ['nullable', 'exists:negotiation_snapshots,id'],
+            'trade_in_model' => ['nullable', 'string', 'max:255'],
+            'trade_in_storage' => ['nullable', 'string', 'max:50'],
+            'trade_in_color' => ['nullable', 'string', 'max:100'],
+            'trade_in_battery' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'trade_in_value' => ['nullable', 'numeric', 'min:0'],
+            'payment_simulation' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -42,6 +49,12 @@ class StoreReservationRequest extends FormRequest
             'initial_payment' => 'pagamento inicial',
             'payment_method' => 'forma de pagamento',
             'notes' => 'observações',
+            'trade_in_model' => 'modelo do trade-in',
+            'trade_in_storage' => 'armazenamento do trade-in',
+            'trade_in_color' => 'cor do trade-in',
+            'trade_in_battery' => 'bateria do trade-in',
+            'trade_in_value' => 'valor do trade-in',
+            'payment_simulation' => 'condição de pagamento',
         ];
     }
 

@@ -138,6 +138,16 @@ class SaleController extends Controller
             $fromPresale = $validated['from_presale'] ?? null;
             unset($validated['from_reservation'], $validated['from_presale']);
 
+            // Sinal pago na reserva: vem sempre do banco, nunca do formulário.
+            // Já entrou no financeiro quando foi pago, então a venda só abate.
+            $validated['deposit_paid'] = 0;
+            if ($fromReservation) {
+                $sourceReservation = Reservation::find($fromReservation);
+                if ($sourceReservation && $sourceReservation->canConvert()) {
+                    $validated['deposit_paid'] = (float) $sourceReservation->deposit_paid;
+                }
+            }
+
             $data = SaleData::fromArray($validated);
             $sale = $this->createSaleUseCase->execute($data);
 

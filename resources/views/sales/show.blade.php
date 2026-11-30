@@ -304,6 +304,7 @@
                             <div class="{{ $cardHead }}"><h2 id="pay-title" class="{{ $cardTitle }}">Detalhes do pagamento</h2></div>
                             <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
                                 @foreach(array_filter([
+                                    $sale->deposit_paid > 0 ? ['label' => 'Sinal pago na reserva', 'value' => $sale->formatted_deposit_paid, 'tone' => 'border-blue-500/35 bg-blue-500/10 text-blue-300', 'icon' => 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z'] : null,
                                     $sale->hasTradeIn() ? ['label' => 'Trade-in', 'value' => $sale->formatted_trade_in_value, 'tone' => 'border-violet-500/35 bg-violet-500/10 text-violet-300', 'icon' => 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'] : null,
                                     $sale->cash_payment > 0 ? ['label' => 'Dinheiro', 'value' => $sale->formatted_cash_payment, 'tone' => 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300', 'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'] : null,
                                     $sale->pix_payment > 0 ? ['label' => 'PIX', 'value' => $sale->formatted_pix_payment, 'tone' => 'border-teal-500/35 bg-teal-500/10 text-teal-300', 'icon' => 'M13 10V3L4 14h7v7l9-11h-7z'] : null,

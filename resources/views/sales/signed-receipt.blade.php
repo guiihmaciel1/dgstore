@@ -273,6 +273,12 @@
                     <div class="field-value">{{ $sale->formatted_card_payment }}</div>
                 </td>
                 @endif
+                @if($sale->deposit_paid > 0)
+                <td>
+                    <div class="field-label">Sinal (reserva)</div>
+                    <div class="field-value">{{ $sale->formatted_deposit_paid }}</div>
+                </td>
+                @endif
                 @if($sale->trade_in_value > 0)
                 <td>
                     <div class="field-label">Trade-in</div>

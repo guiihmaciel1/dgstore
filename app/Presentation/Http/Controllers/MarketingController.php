@@ -104,7 +104,12 @@ class MarketingController extends Controller
             return $data;
         })->values();
 
-        $usedProductsJson = $usedProducts->map(function ($p) {
+        $reservationNumbers = \App\Domain\Reservation\Models\Reservation::whereIn(
+            'id',
+            $usedProducts->where('reserved', true)->pluck('reserved_by')->filter()->all()
+        )->pluck('reservation_number', 'id');
+
+        $usedProductsJson = $usedProducts->map(function ($p) use ($reservationNumbers, $isAdmin) {
             $tradeIn = $p->tradeIn;
             $originCustomer = $tradeIn?->sale?->customer?->name;
             $originDate = $tradeIn?->created_at?->format('d/m/Y');
@@ -122,6 +127,11 @@ class MarketingController extends Controller
                 'origin_customer' => $originCustomer,
                 'origin_date' => $originDate,
                 'in_repair' => $p->isInRepair(),
+                'can_repair' => $p->canGoToRepair() && $p->stock_quantity > 0,
+                'reserved' => (bool) $p->reserved,
+                'reservation_id' => $p->reserved ? $p->reserved_by : null,
+                'reservation_number' => $p->reserved ? ($reservationNumbers[$p->reserved_by] ?? null) : null,
+                'final_cost' => $isAdmin ? $p->final_cost : null,
             ];
         })->values();
 
@@ -181,6 +191,7 @@ class MarketingController extends Controller
             'condition' => $p->condition->value,
             'stock' => $p->stock_quantity,
             'in_repair' => $p->isInRepair(),
+            'reserved' => (bool) $p->reserved,
         ])->values();
 
         $newProductsResaleJson = $newProducts->map(fn ($p) => [

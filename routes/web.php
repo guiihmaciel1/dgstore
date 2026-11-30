@@ -353,6 +353,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reservations', [ReservationController::class, 'index'])->name('reservations.index');
         Route::get('/reservations/create', [ReservationController::class, 'create'])->name('reservations.create');
         Route::post('/reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::post('/api/reservations/store-quick', [ReservationController::class, 'storeQuick'])->name('reservations.store-quick');
         Route::get('/reservations/search-customers', [ReservationController::class, 'searchCustomers'])->name('reservations.search-customers');
         Route::get('/reservations/search-products', [ReservationController::class, 'searchProducts'])->name('reservations.search-products');
         Route::get('/reservations/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');

@@ -131,6 +131,7 @@ class ReservationService
                 'deposit_paid' => 0,
                 'expires_at' => $data['expires_at'],
                 'notes' => $data['notes'] ?? null,
+                ...$this->simulationFields($data),
             ]);
 
             foreach ($items as $item) {
@@ -243,6 +244,15 @@ class ReservationService
                 $updateData['notes'] = $data['notes'];
             }
 
+            // Simulação: o formulário sempre envia trade_in_model (vazio = sem trade-in)
+            if (array_key_exists('trade_in_model', $data) || array_key_exists('payment_simulation', $data)) {
+                $simulation = $this->simulationFields($data);
+                if (! array_key_exists('negotiation_snapshot_id', $data)) {
+                    unset($simulation['negotiation_snapshot_id']);
+                }
+                $updateData = array_merge($updateData, $simulation);
+            }
+
             // Se a reserva está expirada e a nova data é futura, reativar
             if ($reservation->status === ReservationStatus::Expired && 
                 isset($data['expires_at']) && 
@@ -266,6 +276,25 @@ class ReservationService
 
             return $reservation->fresh(['customer', 'product', 'payments']);
         });
+    }
+
+    /**
+     * Campos da simulação feita para o cliente (trade-in e condição de pagamento).
+     * Sem modelo de trade-in, os dados do aparelho são descartados.
+     */
+    private function simulationFields(array $data): array
+    {
+        $hasTradeIn = filled($data['trade_in_model'] ?? null);
+
+        return [
+            'negotiation_snapshot_id' => $data['negotiation_snapshot_id'] ?? null,
+            'trade_in_model' => $hasTradeIn ? trim($data['trade_in_model']) : null,
+            'trade_in_storage' => $hasTradeIn ? ($data['trade_in_storage'] ?? null) : null,
+            'trade_in_color' => $hasTradeIn ? ($data['trade_in_color'] ?? null) : null,
+            'trade_in_battery' => $hasTradeIn && filled($data['trade_in_battery'] ?? null) ? (int) $data['trade_in_battery'] : null,
+            'trade_in_value' => $hasTradeIn && filled($data['trade_in_value'] ?? null) ? (float) $data['trade_in_value'] : null,
+            'payment_simulation' => filled($data['payment_simulation'] ?? null) ? $data['payment_simulation'] : null,
+        ];
     }
 
     /**

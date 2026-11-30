@@ -48,7 +48,11 @@
                     <div>
                         <span class="font-semibold text-blue-300">Convertendo Reserva #{{ $reservation->reservation_number }}</span>
                         <span class="text-sm text-dg-400 ml-2">
-                            O sinal de {{ $reservation->formatted_deposit_paid }} será aplicado como desconto.
+                            @if((float) $reservation->deposit_paid > 0)
+                                Sinal de {{ $reservation->formatted_deposit_paid }} já pago — entra como pagamento recebido.
+                            @else
+                                Nenhum sinal pago nesta reserva.
+                            @endif
                         </span>
                     </div>
                 </div>
@@ -1008,8 +1012,12 @@
                                     </div>
                                     
                                     <!-- Breakdown do pagamento -->
-                                    <div class="pt-3 mt-2 border-t border-[#374151]" x-show="hasTradeIn || cashPayment > 0 || pixPayment > 0 || totalCardPayments > 0">
+                                    <div class="pt-3 mt-2 border-t border-[#374151]" x-show="hasTradeIn || cashPayment > 0 || pixPayment > 0 || totalCardPayments > 0 || depositPaid > 0">
                                         <div class="text-xs font-semibold text-dg-500 mb-2">FORMA DE PAGAMENTO</div>
+                                        <div class="flex justify-between text-blue-300 text-sm" x-show="depositPaid > 0">
+                                            <dt x-text="'Sinal já pago' + (reservationNumber ? ' (Reserva #' + reservationNumber + ')' : '')"></dt>
+                                            <dd x-text="formatMoney(depositPaid)"></dd>
+                                        </div>
                                         <template x-for="(ti, tiIdx) in tradeIns" :key="tiIdx">
                                             <div class="flex justify-between text-violet-400 text-sm" x-show="hasTradeIn && ti.estimated_value > 0">
                                                 <dt x-text="'Trade-in ' + (tradeIns.length > 1 ? (tiIdx + 1) + ' ' : '') + '(' + (ti.device_name || 'aparelho') + ')'"></dt>
@@ -1524,7 +1532,15 @@
                     'stock' => 1,
                 ],
                 'deposit_paid' => (float) $reservation->deposit_paid,
+                'reservation_number' => $reservation->reservation_number,
                 'product_price' => (float) $reservation->product_price,
+                'trade_in' => $reservation->trade_in_model ? [
+                    'model' => $reservation->trade_in_model,
+                    'storage' => $reservation->trade_in_storage,
+                    'color' => $reservation->trade_in_color,
+                    'battery' => $reservation->trade_in_battery,
+                    'value' => (float) ($reservation->trade_in_value ?? 0),
+                ] : null,
             ] : null) !!};
 
             const snapshotData = {!! json_encode(isset($snapshot) && $snapshot ? [
@@ -1572,7 +1588,10 @@
                 customerResults: [],
                 customerSearchLoading: false,
                 selectedCustomer: reservationData?.customer ?? snapshotData?.customer ?? preSaleData?.customer ?? { id: '', name: '', phone: '' },
-                discount: reservationData?.deposit_paid ?? preSaleData?.down_payment ?? 0,
+                // Sinal da reserva entra como pagamento já recebido (não como desconto)
+                discount: reservationData ? 0 : (preSaleData?.down_payment ?? 0),
+                depositPaid: reservationData?.deposit_paid ?? 0,
+                reservationNumber: reservationData?.reservation_number ?? '',
                 subtotal: 0,
                 total: 0,
                 
@@ -1666,6 +1685,32 @@
                             consignment_item_id: null,
                         });
                         this.updateTotals();
+                    }
+
+                    if (reservationData?.trade_in && reservationData.trade_in.value > 0) {
+                        const ti = reservationData.trade_in;
+                        this.hasTradeIn = true;
+                        this.$nextTick(() => {
+                            this.tradeIns.push({
+                                device_name: ti.model,
+                                device_model: ti.model,
+                                category: 'smartphone',
+                                storage: ti.storage || '',
+                                color: ti.color || '',
+                                imei: '',
+                                estimated_value: ti.value,
+                                sale_price: null,
+                                resale_price: null,
+                                condition: 'good',
+                                battery_health: ti.battery ?? null,
+                                has_box: false,
+                                has_cable: false,
+                                notes: '',
+                                checklist_id: '',
+                                checklist_label: '',
+                            });
+                            this.updateTotals();
+                        });
                     }
 
                     if (snapshotData && !reservationData) {
@@ -1789,6 +1834,7 @@
                     total += parseFloat(this.cashPayment) || 0;
                     total += parseFloat(this.pixPayment) || 0;
                     total += this.totalCardPayments;
+                    total += parseFloat(this.depositPaid) || 0;
                     return total;
                 },
                 

@@ -37,6 +37,7 @@ class Sale extends Model
         'cash_payment',
         'pix_payment',
         'card_payment',
+        'deposit_paid',
         'cash_payment_method',
         'total',
         'payment_method',
@@ -59,6 +60,7 @@ class Sale extends Model
             'cash_payment' => 'decimal:2',
             'pix_payment' => 'decimal:2',
             'card_payment' => 'decimal:2',
+            'deposit_paid' => 'decimal:2',
             'total' => 'decimal:2',
             'sale_type' => SaleType::class,
             'payment_method' => PaymentMethod::class,
@@ -324,7 +326,13 @@ class Sale extends Model
         if ((float) $this->cash_payment > 0) $methods++;
         if ((float) $this->pix_payment > 0) $methods++;
         if ((float) $this->card_payment > 0) $methods++;
+        if ((float) $this->deposit_paid > 0) $methods++;
         return $methods > 1;
+    }
+
+    public function getFormattedDepositPaidAttribute(): string
+    {
+        return 'R$ ' . number_format((float) $this->deposit_paid, 2, ',', '.');
     }
 
     public function getCashPaymentMethodLabelAttribute(): ?string

@@ -411,6 +411,31 @@
                         </div>
                     </div>
 
+                    @if($reservation->trade_in_model || $reservation->payment_simulation)
+                        <div style="background: #141414; border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.06); overflow: hidden; margin-bottom: 1.5rem;">
+                            <div style="padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                                <h3 style="font-weight: 600; color: #e3e3e3;">Simulação feita para o cliente</h3>
+                            </div>
+                            <div style="padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; color: #a4a4a4;">
+                                @if($reservation->trade_in_model)
+                                    <div>
+                                        <span style="color: #c4b5fd; font-weight: 600;">Trade-in:</span>
+                                        {{ collect([$reservation->trade_in_model, $reservation->trade_in_storage, $reservation->trade_in_color])->filter()->implode(' · ') }}
+                                        @if($reservation->trade_in_battery)
+                                            · bateria {{ $reservation->trade_in_battery }}%
+                                        @endif
+                                        @if($reservation->trade_in_value)
+                                            — <strong style="color: #e3e3e3;">R$ {{ number_format((float) $reservation->trade_in_value, 2, ',', '.') }}</strong>
+                                        @endif
+                                    </div>
+                                @endif
+                                @if($reservation->payment_simulation)
+                                    <div style="white-space: pre-line;"><span style="color: #93c5fd; font-weight: 600;">Pagamento:</span> {{ $reservation->payment_simulation }}</div>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+
                     @if($reservation->notes)
                         <div style="background: #141414; border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.06); overflow: hidden; margin-bottom: 1.5rem;">
                             <div style="padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
