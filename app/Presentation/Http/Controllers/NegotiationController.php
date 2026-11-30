@@ -191,6 +191,7 @@ class NegotiationController extends Controller
         $products = Product::with('openRepair')
             ->where('active', true)
             ->where('stock_quantity', '>', 0)
+            ->where('reserved', false) // reservado já tem dono: não oferecer no simulador
             ->whereIn('condition', [ProductCondition::Used, ProductCondition::Refurbished])
             ->whereNotNull('sale_price')
             ->where('sale_price', '>', 0)
