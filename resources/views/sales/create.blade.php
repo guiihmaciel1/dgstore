@@ -93,9 +93,20 @@
             @endif
             <form method="POST" action="{{ route('sales.store') }}" @submit="handleSubmit($event)">
                 @csrf
-                @if(isset($reservation) && $reservation)
-                    <input type="hidden" name="from_reservation" value="{{ $reservation->id }}">
-                @endif
+                <input type="hidden" name="from_reservation" :value="reservationId" :disabled="!reservationId">
+                <div x-show="reservationId && linkedReservationProductId" x-cloak
+                     class="bg-blue-500/10 border border-blue-300 rounded-xl p-4 mb-6 flex items-start gap-3">
+                    <svg class="w-5 h-5 text-blue-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                    </svg>
+                    <div>
+                        <span class="font-semibold text-blue-300" x-text="'Aparelho reservado — Reserva #' + reservationNumber"></span>
+                        <span class="text-sm text-dg-400 ml-2"
+                              x-text="depositPaid > 0 ? 'Sinal de ' + formatMoney(depositPaid) + ' já pago — entra como pagamento recebido.' : 'Nenhum sinal pago nesta reserva.'"></span>
+                        <p x-show="reservationCustomerMismatch" class="text-sm text-amber-300 mt-1"
+                           x-text="'Atenção: a reserva é de ' + reservationCustomerName + ', diferente do cliente selecionado.'"></p>
+                    </div>
+                </div>
                 @if(isset($preSale) && $preSale)
                     <input type="hidden" name="from_presale" value="{{ $preSale->id }}">
                 @endif
@@ -228,6 +239,8 @@
                                                     <div class="flex items-center gap-2">
                                                         <span class="font-semibold text-dg-100" x-text="product.name"></span>
                                                         <span class="text-[0.625rem] py-[0.0625rem] px-1.5 bg-blue-500/15 text-blue-300 rounded-full font-semibold uppercase tracking-wide" x-show="product.from_trade_in">Trade-in</span>
+                                                        <span class="text-[0.625rem] py-[0.0625rem] px-1.5 bg-amber-500/15 text-amber-300 rounded-full font-semibold" x-show="product.reservation" x-cloak
+                                                              x-text="product.reservation ? 'Reservado #' + product.reservation.number + ' · ' + (product.reservation.customer?.name || '') + (product.reservation.deposit_paid > 0 ? ' · sinal ' + formatMoney(product.reservation.deposit_paid) : '') : ''"></span>
                                                         <span class="text-[0.625rem] py-[0.0625rem] px-1.5 bg-[rgba(251,191,36,0.15)] text-amber-400 rounded-full font-semibold uppercase tracking-wide" x-show="product.is_consignment">Consignado</span>
                                                         <span class="text-[0.625rem] py-[0.0625rem] px-1.5 bg-[rgba(201,169,110,0.15)] text-[#c9a96e] rounded-full font-semibold uppercase tracking-wide" x-show="product.is_fragrance">Perfume</span>
                                                     </div>
@@ -1531,6 +1544,7 @@
                     'cost_price' => (float) ($reservation->cost_price ?? 0),
                     'stock' => 1,
                 ],
+                'id' => $reservation->id,
                 'deposit_paid' => (float) $reservation->deposit_paid,
                 'reservation_number' => $reservation->reservation_number,
                 'product_price' => (float) $reservation->product_price,
@@ -1592,6 +1606,15 @@
                 discount: reservationData ? 0 : (preSaleData?.down_payment ?? 0),
                 depositPaid: reservationData?.deposit_paid ?? 0,
                 reservationNumber: reservationData?.reservation_number ?? '',
+                reservationId: reservationData?.id ?? '',
+                // Reserva vinculada ao adicionar um aparelho reservado pela busca
+                linkedReservationProductId: null,
+                reservationCustomerId: reservationData?.customer?.id ?? '',
+                reservationCustomerName: reservationData?.customer?.name ?? '',
+                get reservationCustomerMismatch() {
+                    return !!(this.reservationId && this.reservationCustomerId && this.selectedCustomer.id
+                        && this.selectedCustomer.id !== this.reservationCustomerId);
+                },
                 subtotal: 0,
                 total: 0,
                 
@@ -1688,29 +1711,7 @@
                     }
 
                     if (reservationData?.trade_in && reservationData.trade_in.value > 0) {
-                        const ti = reservationData.trade_in;
-                        this.hasTradeIn = true;
-                        this.$nextTick(() => {
-                            this.tradeIns.push({
-                                device_name: ti.model,
-                                device_model: ti.model,
-                                category: 'smartphone',
-                                storage: ti.storage || '',
-                                color: ti.color || '',
-                                imei: '',
-                                estimated_value: ti.value,
-                                sale_price: null,
-                                resale_price: null,
-                                condition: 'good',
-                                battery_health: ti.battery ?? null,
-                                has_box: false,
-                                has_cable: false,
-                                notes: '',
-                                checklist_id: '',
-                                checklist_label: '',
-                            });
-                            this.updateTotals();
-                        });
+                        this.pushReservationTradeIn(reservationData.trade_in);
                     }
 
                     if (snapshotData && !reservationData) {
@@ -2073,6 +2074,7 @@
                                 is_fragrance: false,
                                 fragrance_id: null,
                             });
+                            this.linkReservation(product);
                         }
                     }
                     this.searchTerm = '';
@@ -2080,8 +2082,72 @@
                     this.updateTotals();
                 },
                 
+                pushReservationTradeIn(ti) {
+                    if (!ti || !(ti.value > 0) || this.tradeIns.length > 0) return;
+                    this.hasTradeIn = true;
+                    this.$nextTick(() => {
+                        this.tradeIns.push({
+                            device_name: ti.model,
+                            device_model: ti.model,
+                            category: 'smartphone',
+                            storage: ti.storage || '',
+                            color: ti.color || '',
+                            imei: '',
+                            estimated_value: ti.value,
+                            sale_price: null,
+                            resale_price: null,
+                            condition: 'good',
+                            battery_health: ti.battery ?? null,
+                            has_box: false,
+                            has_cable: false,
+                            notes: '',
+                            checklist_id: '',
+                            checklist_label: '',
+                        });
+                        this.updateTotals();
+                    });
+                },
+
+                // Aparelho reservado adicionado pela busca: vincula a reserva à venda,
+                // traz o sinal já pago, o valor combinado, o cliente e o trade-in.
+                linkReservation(product) {
+                    const r = product.reservation;
+                    if (!r) return;
+                    if (this.reservationId && this.reservationId !== r.id) {
+                        alert('Esta venda já está vinculada à Reserva #' + this.reservationNumber + '. A Reserva #' + r.number + ' deste aparelho não será vinculada.');
+                        return;
+                    }
+                    if (this.reservationId === r.id) return;
+
+                    this.reservationId = r.id;
+                    this.reservationNumber = r.number;
+                    this.depositPaid = r.deposit_paid || 0;
+                    this.linkedReservationProductId = product.id;
+                    this.reservationCustomerId = r.customer?.id || '';
+                    this.reservationCustomerName = r.customer?.name || '';
+
+                    const item = this.items.find(i => i.id === product.id && !i.is_consignment);
+                    if (item && r.sale_price > 0 && this.saleType !== 'repasse') item.price = r.sale_price;
+
+                    if (r.customer && !this.selectedCustomer.id) this.selectCustomer(r.customer);
+                    this.pushReservationTradeIn(r.trade_in);
+                    this.updateTotals();
+                },
+
+                unlinkReservation() {
+                    this.reservationId = '';
+                    this.reservationNumber = '';
+                    this.depositPaid = 0;
+                    this.linkedReservationProductId = null;
+                    this.reservationCustomerId = '';
+                    this.reservationCustomerName = '';
+                },
+
                 removeItem(index) {
-                    this.items.splice(index, 1);
+                    const [removed] = this.items.splice(index, 1);
+                    if (removed && this.linkedReservationProductId && removed.id === this.linkedReservationProductId) {
+                        this.unlinkReservation();
+                    }
                     this.updateTotals();
                 },
                 

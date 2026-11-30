@@ -250,6 +250,42 @@ class ProductController extends Controller
 
         $canViewFinancials = auth()->user()->canViewFinancials();
 
+        // Reservas ativas dos aparelhos reservados: a venda vincula a reserva e
+        // traz o sinal já pago quando o aparelho é adicionado.
+        $reservations = \App\Domain\Reservation\Models\Reservation::with(['customer', 'items'])
+            ->whereIn('id', $products->where('reserved', true)->pluck('reserved_by')->filter()->all())
+            ->get()
+            ->filter(fn ($r) => $r->canConvert())
+            ->keyBy('id');
+
+        $reservationPayload = function (Product $product) use ($reservations): ?array {
+            $reservation = $product->reserved ? $reservations->get($product->reserved_by) : null;
+            if (! $reservation) {
+                return null;
+            }
+
+            $item = $reservation->items->firstWhere('product_id', $product->id);
+
+            return [
+                'id' => $reservation->id,
+                'number' => $reservation->reservation_number,
+                'deposit_paid' => (float) $reservation->deposit_paid,
+                'sale_price' => (float) ($item?->sale_price ?? $reservation->product_price),
+                'customer' => $reservation->customer ? [
+                    'id' => $reservation->customer->id,
+                    'name' => $reservation->customer->name,
+                    'phone' => $reservation->customer->formatted_phone ?? '',
+                ] : null,
+                'trade_in' => $reservation->trade_in_model ? [
+                    'model' => $reservation->trade_in_model,
+                    'storage' => $reservation->trade_in_storage,
+                    'color' => $reservation->trade_in_color,
+                    'battery' => $reservation->trade_in_battery,
+                    'value' => (float) ($reservation->trade_in_value ?? 0),
+                ] : null,
+            ];
+        };
+
         $results = $products->map(fn(Product $product) => [
             'id' => $product->id,
             'name' => $product->full_name,
@@ -263,6 +299,7 @@ class ProductController extends Controller
             'from_trade_in' => $product->tradeIn !== null,
             'is_consignment' => false,
             'consignment_item_id' => null,
+            'reservation' => $reservationPayload($product),
         ]);
 
         $consignmentItems = ConsignmentStockItem::with('supplier')
