@@ -792,12 +792,20 @@ class ConsignmentStockController extends Controller
                 ->with('error', 'Este item não está disponível para compra.');
         }
 
-        DB::transaction(function () use ($item, $request) {
-            $sku = app(ProductService::class)->generateSku('smartphone', $item->model ?? '');
+        // IMEI é único em products, inclusive nos excluídos (soft delete).
+        $existing = $item->imei
+            ? Product::withTrashed()->where('imei', $item->imei)->first()
+            : null;
 
-            $product = Product::create([
+        if ($existing && ! $existing->trashed()) {
+            return redirect()
+                ->route('stock.consignment.index')
+                ->with('error', "Já existe um produto ativo no estoque DG com o IMEI {$item->imei} ({$existing->name}).");
+        }
+
+        DB::transaction(function () use ($item, $request, $existing) {
+            $attributes = [
                 'name' => $item->name,
-                'sku' => $sku,
                 'model' => $item->model,
                 'storage' => $item->storage,
                 'color' => $item->color,
@@ -815,7 +823,18 @@ class ConsignmentStockController extends Controller
                 'category' => 'smartphone',
                 'supplier' => $item->supplier?->name,
                 'active' => true,
-            ]);
+            ];
+
+            if ($existing) {
+                // Produto excluído antes com o mesmo IMEI: restaura e reaproveita o registro.
+                $existing->restore();
+                $existing->update($attributes);
+                $product = $existing;
+            } else {
+                $product = Product::create($attributes + [
+                    'sku' => app(ProductService::class)->generateSku('smartphone', $item->model ?? ''),
+                ]);
+            }
 
             app(StockService::class)->registerEntry(
                 product: $product,
