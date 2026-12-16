@@ -240,6 +240,8 @@ class Product extends Model
             'color' => $this->color,
             'condition' => $this->condition->value,
             'imei' => $this->imei,
+            'serial_number' => $this->serial_number,
+            'battery_health' => $this->battery_health,
             'cost_price' => $this->cost_price,
             'repair_cost' => $this->repair_cost,
             'final_cost' => $this->final_cost,

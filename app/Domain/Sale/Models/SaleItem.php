@@ -120,6 +120,53 @@ class SaleItem extends Model
     }
 
     /**
+     * Dados do aparelho vendido para exibição (lista de vendas).
+     * Usa o snapshot da venda e, na falta do campo, o produto ou o item consignado.
+     * Retorna null quando o item não é um aparelho (acessório, perfume, serviço...).
+     */
+    public function deviceInfo(): ?array
+    {
+        $snapshot = $this->product_snapshot ?? [];
+        $source = $this->product ?? $this->consignmentItem;
+
+        $pick = function (string $key) use ($snapshot, $source) {
+            $value = $snapshot[$key] ?? $source?->{$key} ?? null;
+
+            return $value instanceof \BackedEnum ? $value->value : $value;
+        };
+
+        $category = $pick('category');
+        $imei = $pick('imei');
+        $serial = $pick('serial_number');
+        $isDevice = in_array($category, ['smartphone', 'tablet', 'notebook', 'smartwatch'], true)
+            || $imei || $this->consignment_item_id;
+
+        if (! $isDevice) {
+            return null;
+        }
+
+        $condition = $pick('condition');
+        $battery = $pick('battery_health');
+        $name = mb_strtolower($this->product_name);
+        // Não repete armazenamento/cor quando o nome do produto já traz
+        $notInName = fn (?string $v) => $v && ! str_contains($name, mb_strtolower($v)) ? $v : null;
+
+        return [
+            'storage' => $notInName($pick('storage')),
+            'color' => $notInName($pick('color')),
+            'is_used' => in_array($condition, ['used', 'refurbished'], true),
+            'condition_label' => match ($condition) {
+                'used' => 'Seminovo',
+                'refurbished' => 'Recondicionado',
+                default => null,
+            },
+            'battery' => $battery !== null && $battery !== '' ? (int) $battery : null,
+            'imei' => $imei,
+            'serial' => $imei ? null : $serial,
+        ];
+    }
+
+    /**
      * Retorna o SKU do produto do snapshot
      */
     public function getProductSkuAttribute(): string

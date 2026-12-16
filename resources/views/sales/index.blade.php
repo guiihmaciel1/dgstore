@@ -105,7 +105,12 @@
                         </thead>
                         <tbody class="divide-y divide-border-subtle">
                             @forelse($sales as $sale)
-                                @php $itemsLabel = $sale->items->map(fn($i) => ($i->quantity > 1 ? $i->quantity.'x ' : '') . $i->product_name)->implode(', '); @endphp
+                                @php
+                                    $itemLabel = fn($i) => ($i->quantity > 1 ? $i->quantity.'x ' : '') . $i->product_name;
+                                    $devices = $sale->items->map(fn($i) => ['item' => $i, 'info' => $i->deviceInfo()])->filter(fn($d) => $d['info'] !== null);
+                                    $otherItems = $sale->items->filter(fn($i) => ! $devices->contains(fn($d) => $d['item']->is($i)));
+                                    $itemsLabel = $otherItems->map($itemLabel)->implode(', ');
+                                @endphp
                                 <tr class="transition-colors hover:bg-surface-overlay/60">
                                     <td class="whitespace-nowrap px-5 py-3">
                                         <p class="text-xs font-semibold text-dg-300">{{ $sale->sale_number }}</p>
@@ -113,7 +118,30 @@
                                     </td>
                                     <td class="px-4 py-3">
                                         <p class="text-sm text-dg-100">{{ $sale->customer?->name ?? 'Cliente não informado' }}</p>
-                                        <p class="mt-0.5 max-w-[18rem] truncate text-[0.6875rem] text-dg-500" title="{{ $itemsLabel }}">{{ $itemsLabel }}</p>
+                                        @foreach($devices as $device)
+                                            @php $info = $device['info']; @endphp
+                                            <div class="mt-1 max-w-[22rem] text-[0.6875rem] leading-snug">
+                                                <p class="truncate text-dg-300" title="{{ $itemLabel($device['item']) }}">{{ $itemLabel($device['item']) }}</p>
+                                                <p class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-dg-500">
+                                                    @if($info['storage'])<span>{{ $info['storage'] }}</span>@endif
+                                                    @if($info['color'])<span>{{ $info['color'] }}</span>@endif
+                                                    @if($info['condition_label'])
+                                                        <span class="rounded bg-amber-500/10 px-1.5 py-px font-medium text-amber-300">{{ $info['condition_label'] }}</span>
+                                                    @endif
+                                                    @if($info['is_used'] && $info['battery'] !== null)
+                                                        <span class="font-medium tabular-nums {{ $info['battery'] >= 85 ? 'text-emerald-400' : ($info['battery'] >= 80 ? 'text-amber-300' : 'text-red-400') }}" title="Saúde da bateria">Bateria {{ $info['battery'] }}%</span>
+                                                    @endif
+                                                    @if($info['imei'])
+                                                        <span class="font-mono tabular-nums text-dg-400" title="IMEI">IMEI {{ $info['imei'] }}</span>
+                                                    @elseif($info['serial'])
+                                                        <span class="font-mono text-dg-400" title="Número de série">S/N {{ $info['serial'] }}</span>
+                                                    @endif
+                                                </p>
+                                            </div>
+                                        @endforeach
+                                        @if($itemsLabel !== '')
+                                            <p class="mt-1 max-w-[22rem] truncate text-[0.6875rem] text-dg-500" title="{{ $itemsLabel }}">{{ $devices->isNotEmpty() ? '+ ' : '' }}{{ $itemsLabel }}</p>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3">
                                         @if($sale->sale_type)
