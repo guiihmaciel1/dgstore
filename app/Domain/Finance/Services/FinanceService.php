@@ -305,7 +305,12 @@ class FinanceService
         $this->excludeSystemExpenseCategories($overdueQuery);
         $overdue = (float) $overdueQuery->sum('amount');
 
-        return compact('pending', 'overdue', 'paidInPeriod');
+        $salaryIds = FinancialCategory::where('name', 'Salários')->pluck('id');
+        $paidExSalary = $salaryIds->isNotEmpty()
+            ? $paidInPeriod - (float) (clone $query)->where('status', 'paid')->whereIn('category_id', $salaryIds)->sum('amount')
+            : $paidInPeriod;
+
+        return compact('pending', 'overdue', 'paidInPeriod', 'paidExSalary');
     }
 
     public function getExpensesByCategory(array $filters = []): array

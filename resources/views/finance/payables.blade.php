@@ -18,7 +18,7 @@
             </x-page-header>
 
             <!-- Cards de Resumo -->
-            <dl class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <dl class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="dg-card-flat p-5">
                     <dt class="text-[0.6875rem] font-semibold uppercase tracking-wide text-amber-400">Pendente (filtrado)</dt>
                     <dd class="mt-1 text-2xl font-extrabold tabular-nums text-amber-300">R$ {{ number_format($summary['pending'], 2, ',', '.') }}</dd>
@@ -33,6 +33,11 @@
                     <dt class="text-[0.6875rem] font-semibold uppercase tracking-wide text-emerald-400">Pago no período</dt>
                     <dd class="mt-1 text-2xl font-extrabold tabular-nums text-emerald-300">R$ {{ number_format($summary['paidInPeriod'], 2, ',', '.') }}</dd>
                     <dd class="mt-1 text-[0.6875rem] text-dg-500">Total pago no período filtrado</dd>
+                </div>
+                <div class="dg-card-flat p-5">
+                    <dt class="text-[0.6875rem] font-semibold uppercase tracking-wide text-sky-400">Despesas (s/ salários)</dt>
+                    <dd class="mt-1 text-2xl font-extrabold tabular-nums text-sky-300">R$ {{ number_format($summary['paidExSalary'], 2, ',', '.') }}</dd>
+                    <dd class="mt-1 text-[0.6875rem] text-dg-500">Pago no período sem salários</dd>
                 </div>
             </dl>
 
