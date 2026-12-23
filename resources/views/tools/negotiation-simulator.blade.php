@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="title">Simulador de Negociação</x-slot>
-    <div class="py-4 sm:py-6" x-data="negotiationSimulator()" x-init="init()">
-        <div class="px-6 lg:px-8">
+    <div class="pt-4 pb-28 sm:pt-6 lg:pb-6" x-data="negotiationSimulator()" x-init="init()">
+        <div class="px-4 sm:px-6 lg:px-8">
 
             {{-- Header --}}
             <div class="flex items-center justify-between mb-4 sm:mb-6 flex-wrap gap-3">
@@ -14,36 +14,29 @@
                         </a>
                     @endif
                     <h1 class="text-lg sm:text-2xl font-bold text-dg-100">Simulador de Negociação</h1>
-                    <p class="text-sm text-dg-500">Monte propostas completas com trade-in e parcelamento</p>
+                    <p class="text-sm text-dg-300">Monte propostas completas com trade-in e parcelamento</p>
                 </div>
                 <button @click="clearAll()" type="button"
-                        class="apple-btn-dark text-[0.8rem]">
-                    + Nova Simulação
+                        class="min-h-[44px] px-4 rounded-[10px] border border-border-strong bg-surface-overlay text-sm font-semibold text-dg-100 hover:border-dg-400 cursor-pointer transition-colors">
+                    Nova simulação
                 </button>
             </div>
 
             {{-- Layout: mobile = coluna única / desktop = 2 colunas --}}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] gap-4 sm:gap-5 items-start">
 
                 {{-- Inputs + Results --}}
-                <div class="order-1">
-                    @include('tools.negotiation._quick-values')
-                    @include('tools.negotiation._product-form')
-                    @include('tools.negotiation._payment-inputs')
+                <div class="min-w-0 space-y-4">
+                    <section class="bg-surface-raised rounded-[14px] border border-border p-4 sm:p-5 space-y-4">
+                        @include('tools.negotiation._quick-values')
+                        @include('tools.negotiation._product-form')
+                        @include('tools.negotiation._payment-inputs')
+                    </section>
                     @include('tools.negotiation._results')
-
-                    {{-- Estado vazio --}}
-                    <div x-show="!cardLoading && cardResults.length === 0 && productPrice <= 0"
-                         class="bg-surface-raised rounded-xl border border-border p-12 text-center">
-                        <svg class="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                        </svg>
-                        <p class="text-sm text-dg-500">Preencha o valor do produto para montar a proposta</p>
-                    </div>
                 </div>
 
                 {{-- Preview da mensagem (direita no desktop, sticky) --}}
-                <div class="order-2 lg:sticky lg:top-6 space-y-3">
+                <div class="min-w-0 space-y-4">
                     @include('tools.negotiation._message-preview')
                     @if(auth()->user()->canViewOwnCommissions())
                         @include('tools.negotiation._commission-preview')
@@ -51,6 +44,20 @@
                 </div>
 
             </div>
+        </div>
+
+        {{-- Barra fixa no celular --}}
+        <div x-show="productPrice > 0" x-cloak
+             class="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-surface-overlay border-t border-border-strong px-4 pt-2.5 flex items-center justify-between gap-3"
+             style="padding-bottom: calc(0.625rem + env(safe-area-inset-bottom));">
+            <div class="min-w-0">
+                <span class="block text-[13px] text-dg-300" x-text="mobileSummary.label"></span>
+                <strong class="block text-lg leading-tight whitespace-nowrap" :class="mobileSummary.warning ? 'text-amber-400' : 'text-white'" x-text="mobileSummary.value"></strong>
+            </div>
+            <button type="button" @click="copyMessage()" :disabled="proposalBlocked"
+                    class="shrink-0 min-h-[48px] px-5 rounded-[10px] border-none text-[15px] font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    :class="copied ? 'bg-emerald-600 text-white' : 'bg-dg-100 text-surface'"
+                    x-text="copied ? 'Copiado!' : 'Copiar proposta'"></button>
         </div>
 
         {{-- Toast --}}
@@ -62,7 +69,7 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              x-cloak
-             class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface text-white px-6 py-3 rounded-xl text-sm font-semibold shadow-[0_8px_24px_rgba(0,0,0,0.3)] z-50 flex items-center gap-2">
+             class="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 bg-surface text-white px-6 py-3 rounded-xl text-sm font-semibold shadow-[0_8px_24px_rgba(0,0,0,0.3)] z-50 flex items-center gap-2">
             <svg class="w-[18px] h-[18px] text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
             </svg>
@@ -85,24 +92,13 @@
                 return this.saleMode === 'encomenda' ? this.quickValuesEncomenda : this.quickValues;
             },
 
-            get groupedQuickValues() {
-                const groups = [];
-                const map = {};
-                this.activeQuickValues.forEach(qv => {
-                    const base = qv.model_base || qv.name;
-                    if (!map[base]) {
-                        map[base] = { model: base, items: [] };
-                        groups.push(map[base]);
-                    }
-                    map[base].items.push(qv);
-                });
-                return groups;
+            get quickValueOptions() {
+                return this.flatQuickValues(this.activeQuickValues);
             },
             canViewFinancials: {{ auth()->user()->canViewFinancials() ? 'true' : 'false' }},
             canViewCommissions: {{ auth()->user()->canViewOwnCommissions() ? 'true' : 'false' }},
             toast: '',
             copied: false,
-            pixCopied: false,
             cardLoading: false,
             activePreset: 'even',
             evalSearch: '',
@@ -128,6 +124,14 @@
             downPaymentInput: '',
             numberGame: { enabled: false, boost: 0 },
             cardResults: [],
+            paymentMode: 'single',
+            splitCards: [
+                { id: 1, limitInput: '', installments: 12 },
+                { id: 2, limitInput: '', installments: 12 },
+            ],
+            splitResult: null,
+            splitError: '',
+            copiedSplitCard: null,
 
             saveModal: {
                 open: false,
@@ -152,6 +156,9 @@
 
             _evalTimer: null,
             _recalcTimer: null,
+            _recalcSeq: 0,
+            _splitTimer: null,
+            _nextSplitCardId: 3,
 
             init() {
                 const debouncedRecalc = () => {
@@ -161,6 +168,11 @@
                 this.$watch('product.priceInput', debouncedRecalc);
                 this.$watch('downPaymentInput', debouncedRecalc);
                 this.$watch('tradeIn.offeredInput', debouncedRecalc);
+                this.$watch('splitKey', () => {
+                    clearTimeout(this._splitTimer);
+                    this.splitError = '';
+                    this._splitTimer = setTimeout(() => this.recalculateSplit(), 300);
+                });
 
                 const params = new URLSearchParams(window.location.search);
 
@@ -230,12 +242,38 @@
                 return `Pessoal, ${this.tradeIn.model}, saúde bateria ${this.tradeIn.battery}%, ${this.tradeIn.storage} avaliado em R$ ${this.fmt(this.tradeIn.result.suggested_price)}, posso prosseguir?`;
             },
 
-            get selectedCardRow() {
-                return this.cardResults.find(r => r.selected && r.installments > 1) || this.cardResults.find(r => r.selected) || null;
+            // Identifica o cálculo pedido; um resultado com outra chave está desatualizado e não é exibido.
+            get splitKey() {
+                if (this.paymentMode !== 'split' || this.cardBalance <= 0) return '';
+                return JSON.stringify({
+                    net_amount: Math.round(this.cardBalance * 100) / 100,
+                    cards: this.splitCards.map(c => ({
+                        limit: this.parseNum(c.limitInput) > 0 ? this.parseNum(c.limitInput) : null,
+                        installments: c.installments,
+                    })),
+                });
             },
-            get stoneFee() {
-                if (!this.selectedCardRow || this.cardBalance <= 0) return 0;
-                return this.selectedCardRow.fee_amount || 0;
+            get currentSplit() {
+                return this.splitKey && this.splitResult?.key === this.splitKey ? this.splitResult : null;
+            },
+            get proposalBlocked() {
+                if (this.productPrice <= 0) return true;
+                return this.splitKey !== '' && (!this.currentSplit || this.currentSplit.remaining > 0);
+            },
+            get proposalBlockedReason() {
+                if (this.productPrice <= 0) return 'Escolha um produto ou digite o preço para montar a proposta.';
+                if (this.splitError) return this.splitError;
+                return this.currentSplit ? 'A proposta aparece quando os cartões fecharem o saldo.' : 'Calculando...';
+            },
+            get mobileSummary() {
+                if (!this.splitKey) return { label: 'Saldo à vista', value: 'R$ ' + this.fmt(this.cardBalance), warning: false };
+                if (!this.currentSplit) return { label: 'Total nos cartões', value: '...', warning: false };
+                const missing = this.currentSplit.remaining > 0;
+                return {
+                    label: missing ? 'Falta cobrir' : 'Total nos cartões',
+                    value: 'R$ ' + this.fmt(missing ? this.currentSplit.remaining : this.currentSplit.total_charged),
+                    warning: missing,
+                };
             },
             get revenueTotal() {
                 let rev = this.productPrice;
@@ -243,6 +281,22 @@
                     rev += (this.tradeIn.result.resale_price || 0) - this.tradeInValue;
                 }
                 return rev;
+            },
+
+            get caseCombos() {
+                const unit = this.caseUnitPrice;
+                const roundTo5 = v => Math.round(v / 5) * 5;
+                return [
+                    { qty: 1, total: unit },
+                    { qty: 2, total: roundTo5(unit * 2 * 0.85) },
+                    { qty: 3, total: roundTo5(unit * 3 * 0.75) },
+                ].map(c => ({ ...c, commission: Math.max(0, c.total - 10 * c.qty) * 0.5 }));
+            },
+            toggleCaseCombo(combo) {
+                const selected = this.caseQty !== combo.qty;
+                this.caseEnabled = selected;
+                this.caseQty = selected ? combo.qty : 0;
+                this.caseTotalOverride = selected ? combo.total : null;
             },
 
             get commissionEstimate() {
@@ -303,13 +357,15 @@
                 return list.flatMap(qv => {
                     const base = qv.model_base || qv.name;
                     if (!qv.variants || qv.variants.length === 0) {
-                        return [{ name: qv.name, value: qv.value, cost: qv.cost_price || 0, colors: [base] }];
+                        return [{ name: qv.name, base: qv.name, value: qv.value, cost: qv.cost_price || 0, colors: [base], dots: [] }];
                     }
                     return qv.variants.map(v => ({
                         name: qv.name + ' ' + v.label,
+                        base: qv.name,
                         value: v.value,
                         cost: v.cost_price || 0,
                         colors: (v.colors && v.colors.length ? v.colors : [{ label: v.label }]).map(c => base + ' ' + c.label),
+                        dots: v.colors && v.colors.length ? v.colors.map(c => c.hex) : [v.color],
                     }));
                 });
             },
@@ -346,9 +402,6 @@
                     return date ? `Entrega: Sob encomenda — previsão ${date}` : 'Entrega: Sob encomenda';
                 }
                 return date ? `📦 *Sob encomenda* — Previsão de entrega: *${date}*` : '📦 *Sob encomenda*';
-            },
-            isQuickValueActiveByName(baseName) {
-                return this.product.description.startsWith(baseName);
             },
             chipLabel(name) {
                 return name
@@ -454,9 +507,11 @@
             },
 
             async recalculate() {
+                const seq = ++this._recalcSeq;
                 const balance = this.cardBalance;
                 if (balance <= 0) {
                     this.cardResults = [];
+                    this.cardLoading = false;
                     return;
                 }
 
@@ -471,6 +526,7 @@
                         body: JSON.stringify({ net_amount: balance }),
                     });
                     const json = await res.json();
+                    if (seq !== this._recalcSeq) return;
 
                     if (json.success) {
                         const prev = this.activePreset || 'even';
@@ -484,10 +540,66 @@
                         this.cardResults = [];
                     }
                 } catch (e) {
-                    this.cardResults = [];
+                    if (seq === this._recalcSeq) this.cardResults = [];
                 } finally {
-                    this.cardLoading = false;
+                    if (seq === this._recalcSeq) this.cardLoading = false;
                 }
+            },
+
+            async recalculateSplit() {
+                const key = this.splitKey;
+                if (!key || this.currentSplit) return;
+
+                try {
+                    const res = await fetch('{{ route("card-fees.calculate-split") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json',
+                        },
+                        body: key,
+                    });
+                    const json = await res.json();
+                    if (key !== this.splitKey) return;
+                    if (!json.success) throw new Error();
+                    this.splitResult = { ...json.data, key };
+                } catch (e) {
+                    if (key === this.splitKey) this.splitError = 'Não foi possível calcular a divisão. Altere um valor para tentar de novo.';
+                }
+            },
+            addSplitCard() {
+                if (this.splitCards.length >= 6) return;
+                this.splitCards.push({ id: this._nextSplitCardId++, limitInput: '', installments: 12 });
+            },
+            removeSplitCard(id) {
+                this.splitCards = this.splitCards.filter(c => c.id !== id);
+            },
+            coverRemainingWithPix() {
+                if (!this.currentSplit) return;
+                this.downPaymentInput = this.fmt(this.downPayment + this.currentSplit.remaining);
+            },
+            splitCardDetail(index) {
+                const card = this.currentSplit?.cards[index];
+                if (!card) return 'Calculando...';
+                if (card.charge_amount <= 0) return 'Não precisa usar este cartão';
+                return `${card.installments}x de R$ ${this.fmt(card.installment_value)}`;
+            },
+            splitLines() {
+                const lines = [];
+                this.currentSplit?.cards.forEach((c, i) => {
+                    if (c.charge_amount > 0) lines.push(`  Cartão ${i + 1} › ${c.installments}x de R$ ${this.fmt(c.installment_value)}`);
+                });
+                return lines;
+            },
+            async copySplitCharge(id, index) {
+                if (!this.currentSplit) return;
+                try {
+                    await navigator.clipboard.writeText(this.fmt(this.currentSplit.cards[index].charge_amount));
+                    this.copiedSplitCard = id;
+                    this.showToast('Valor copiado!');
+                    setTimeout(() => { this.copiedSplitCard = null; }, 2000);
+                } catch (e) {}
             },
 
             setSelection(preset) {
@@ -541,11 +653,17 @@
                     lines.push(`━━━━━━━━━━━━━━━`);
                     const hasTradeInOrDown = this.tradeInValue > 0 || this.downPayment > 0;
                     const label = hasTradeInOrDown
-                        ? `Diferença à vista com desconto: R$ ${this.fmt(balance)}`
-                        : `Valor à vista com desconto R$ ${this.fmt(balance)}`;
+                        ? `Diferença com desconto à vista: R$ ${this.fmt(balance)}`
+                        : `Valor com desconto à vista: R$ ${this.fmt(balance)}`;
                     lines.push(`✅ *${label}*`);
 
-                    const selected = this.cardResults.filter(r => r.selected);
+                    const selected = this.paymentMode === 'split' ? [] : this.cardResults.filter(r => r.selected);
+                    if (this.currentSplit) {
+                        lines.push('');
+                        lines.push('💳 *No cartão:*');
+                        lines.push(...this.splitLines());
+                        lines.push(`  Total: R$ ${this.fmt(this.currentSplit.total_charged)}`);
+                    }
                     if (selected.length > 0) {
                         lines.push('');
                         lines.push(`💳 *Parcele em até ${selected[selected.length - 1].installments}x:*`);
@@ -599,7 +717,16 @@
                     lines.push('');
                     lines.push(`Saldo no cartão: R$ ${this.fmt(this.cardBalance)}`);
 
-                    const selected = this.cardResults.filter(r => r.selected);
+                    const selected = this.paymentMode === 'split' ? [] : this.cardResults.filter(r => r.selected);
+                    if (this.currentSplit) {
+                        lines.push('');
+                        lines.push('Divisão nos cartões:');
+                        this.currentSplit.cards.forEach((c, i) => {
+                            if (c.charge_amount <= 0) return;
+                            lines.push(`  Cartão ${i + 1}: passar R$ ${this.fmt(c.charge_amount)} em ${c.installments}x de R$ ${this.fmt(c.installment_value)}`);
+                        });
+                        lines.push(`  Total nos cartões: R$ ${this.fmt(this.currentSplit.total_charged)}`);
+                    }
                     if (selected.length > 0) {
                         lines.push('');
                         lines.push('Parcelamento:');
@@ -652,15 +779,6 @@
                     this.copiedSummary = true;
                     this.showToast('Resumo da venda copiado!');
                     setTimeout(() => { this.copiedSummary = false; }, 2000);
-                } catch (e) {}
-            },
-
-            async copyPixValue() {
-                try {
-                    await navigator.clipboard.writeText(this.buildMessage());
-                    this.pixCopied = true;
-                    this.showToast('Simulação copiada!');
-                    setTimeout(() => { this.pixCopied = false; }, 2000);
                 } catch (e) {}
             },
 
@@ -742,7 +860,7 @@
             },
 
             async saveSnapshot() {
-                if (!this.saveModal.selectedCustomer || this.saveModal.saving) return;
+                if (!this.saveModal.selectedCustomer || this.saveModal.saving || this.proposalBlocked) return;
                 this.saveModal.saving = true;
 
                 const urlParams = new URLSearchParams(window.location.search);
@@ -814,8 +932,19 @@
                 };
                 this.downPaymentInput = '';
                 this.numberGame = { enabled: false, boost: 0 };
-                this.cardResults = [];
+                this.recalculate();
                 this.activePreset = 'even';
+                this.paymentMode = 'single';
+                this.splitCards = [1, 2].map(() => ({ id: this._nextSplitCardId++, limitInput: '', installments: 12 }));
+                this.splitResult = null;
+                this.caseEnabled = false;
+                this.caseQty = 0;
+                this.caseTotalOverride = null;
+                this.chargerEnabled = false;
+                this.accessoryChargerPrice = 0;
+                if (!new URLSearchParams(window.location.search).get('deal_id')) {
+                    this.saveModal.selectedCustomer = null;
+                }
                 this.evalSearch = '';
                 this.evalDropdownOpen = false;
             },

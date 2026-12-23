@@ -107,6 +107,51 @@ class CardFeeController
     }
 
     /**
+     * Divide um valor entre vários cartões, respeitando o limite de cada um
+     *
+     * POST /api/card-fees/calculate-split
+     * Body: { "net_amount": 9149, "cards": [{ "limit": 4000, "installments": 12 }, { "limit": null, "installments": 12 }] }
+     */
+    public function calculateSplit(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'net_amount' => 'required|numeric|min:0.01',
+            'cards' => 'required|array|min:1|max:6',
+            'cards.*.limit' => 'nullable|numeric|min:0.01',
+            'cards.*.installments' => 'required|integer|min:1|max:21',
+        ], [
+            'net_amount.*' => 'O valor líquido deve ser maior que zero',
+            'cards.max' => 'Use no máximo 6 cartões',
+            'cards.*.limit.*' => 'O limite do cartão deve ser maior que zero',
+            'cards.*.installments.*' => 'O número de parcelas deve estar entre 1 e 21',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        try {
+            $result = $this->calculatorService->calculateSplit(
+                netTotal: (float) $request->input('net_amount'),
+                cards: array_map(fn (array $card) => [
+                    'limit' => isset($card['limit']) ? (float) $card['limit'] : null,
+                    'installments' => (int) $card['installments'],
+                ], $request->input('cards')),
+            );
+
+            return response()->json(['success' => true, 'data' => $result]);
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 400);
+        }
+    }
+
+    /**
      * Calcula com entrada em Pix
      * 
      * POST /api/card-fees/calculate-with-down-payment

@@ -38,23 +38,7 @@ class CardFeeCalculatorService
             throw new InvalidArgumentException('Número de parcelas deve estar entre 1 e 21');
         }
 
-        // Busca a taxa MDR (com fallback se banco não disponível)
-        $mdrRate = null;
-        
-        try {
-            $mdrRate = CardMdrRate::getRateFor($type, $installments);
-        } catch (\Exception $e) {
-            // Ignora erros de conexão e usa fallback
-        }
-        
-        if ($mdrRate === null) {
-            // Fallback: usa taxas hardcoded se banco não estiver populado/disponível
-            $mdrRate = $this->getFallbackRate($type, $installments);
-            
-            if ($mdrRate === null) {
-                throw new InvalidArgumentException("Taxa MDR não encontrada para {$type} {$installments}x");
-            }
-        }
+        $mdrRate = $this->resolveRate($type, $installments);
 
         // Converte taxa percentual para decimal
         $taxaDecimal = bcdiv((string) $mdrRate, '100', 4);
@@ -139,6 +123,124 @@ class CardFeeCalculatorService
 
         $remaining = $devicePrice - $tradeInValue;
         return $this->calculateAllOptions($remaining);
+    }
+
+    /**
+     * Divide um valor líquido entre vários cartões.
+     *
+     * O limite do cartão é consumido pelo valor COM juros, então cada cartão com limite passa
+     * o máximo que cabe nele (ou só o necessário). Os cartões sem limite dividem o restante
+     * em partes iguais do valor líquido. O que não couber volta em "remaining".
+     *
+     * @param float $netTotal Valor líquido que o lojista deseja receber
+     * @param array<int, array{limit: ?float, installments: int}> $cards
+     * @return array{cards: array<int, array<string, mixed>>, total_charged: float, total_fees: float, remaining: float}
+     */
+    public function calculateSplit(float $netTotal, array $cards): array
+    {
+        if ($netTotal <= 0) {
+            throw new InvalidArgumentException('O valor líquido deve ser maior que zero');
+        }
+
+        $cards = array_values($cards);
+        $remaining = $this->toCents($netTotal);
+        $results = array_fill(0, count($cards), null);
+        $unlimited = [];
+
+        foreach ($cards as $i => $card) {
+            if ($card['limit'] === null) {
+                $unlimited[] = $i;
+                continue;
+            }
+
+            $results[$i] = $this->chargeUpToLimit($remaining, $this->toCents($card['limit']), $card['installments']);
+            $remaining -= $results[$i]['net'];
+        }
+
+        foreach ($unlimited as $position => $i) {
+            $share = intdiv($remaining, count($unlimited) - $position);
+            $results[$i] = $this->chargeInFull($share, $cards[$i]['installments']);
+            $remaining -= $share;
+        }
+
+        $charged = array_sum(array_column($results, 'gross'));
+        $covered = array_sum(array_column($results, 'net'));
+
+        return [
+            'cards' => array_map(fn (array $result, array $card) => [
+                'limit' => $card['limit'],
+                'installments' => $card['installments'],
+                'charge_amount' => $result['gross'] / 100,
+                'installment_value' => $result['installment'] / 100,
+                'net_amount' => $result['net'] / 100,
+            ], $results, $cards),
+            'total_charged' => $charged / 100,
+            'total_fees' => max(0, $charged - $covered) / 100,
+            'remaining' => $remaining / 100,
+        ];
+    }
+
+    /**
+     * @return array{gross: int, installment: int, net: int} valores em centavos
+     */
+    private function chargeInFull(int $netCents, int $installments): array
+    {
+        if ($netCents <= 0) {
+            return ['gross' => 0, 'installment' => 0, 'net' => 0];
+        }
+
+        $result = $this->calculateGrossAmount($netCents / 100, 'credit', $installments);
+
+        return [
+            'gross' => $this->toCents($result->grossAmount),
+            'installment' => $this->toCents($result->installmentValue),
+            'net' => $netCents,
+        ];
+    }
+
+    /**
+     * @return array{gross: int, installment: int, net: int} valores em centavos
+     */
+    private function chargeUpToLimit(int $netCents, int $limitCents, int $installments): array
+    {
+        $full = $this->chargeInFull($netCents, $installments);
+
+        if ($full['gross'] <= $limitCents) {
+            return $full;
+        }
+
+        $installment = intdiv($limitCents, $installments);
+        $gross = $installment * $installments;
+        $netFactor = bcsub('1', bcdiv((string) $this->resolveRate('credit', $installments), '100', 4), 4);
+
+        return [
+            'gross' => $gross,
+            'installment' => $installment,
+            'net' => (int) bcmul((string) $gross, $netFactor, 0),
+        ];
+    }
+
+    private function toCents(float $amount): int
+    {
+        return (int) round($amount * 100);
+    }
+
+    /**
+     * Busca a taxa MDR no banco; usa as taxas fixas se o banco não estiver populado/disponível.
+     */
+    private function resolveRate(string $type, int $installments): float
+    {
+        $rate = null;
+
+        try {
+            $rate = CardMdrRate::getRateFor($type, $installments);
+        } catch (\Exception $e) {
+            // Ignora erros de conexão e usa fallback
+        }
+
+        return $rate
+            ?? $this->getFallbackRate($type, $installments)
+            ?? throw new InvalidArgumentException("Taxa MDR não encontrada para {$type} {$installments}x");
     }
 
     /**

@@ -117,6 +117,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Simulações — acessível por todos os perfis autenticados
     // ----------------------------------------------------------------
     Route::get('/simulador-negociacao', [NegotiationController::class, 'index'])->name('tools.negotiation-simulator');
+    Route::post('/api/card-fees/calculate-split', [CardFeeController::class, 'calculateSplit'])->name('card-fees.calculate-split');
     Route::post('/api/negotiation/evaluate', [NegotiationController::class, 'evaluate'])->name('negotiation.evaluate');
     Route::post('/api/negotiation/save-snapshot', [NegotiationSnapshotController::class, 'store'])->name('negotiation.save-snapshot');
     Route::get('/api/simulations/customer/{customer}', [NegotiationSnapshotController::class, 'forCustomer'])->name('simulations.for-customer');

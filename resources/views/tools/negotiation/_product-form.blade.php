@@ -1,33 +1,24 @@
-<div class="bg-surface-raised rounded-xl border border-border p-4 sm:p-5 mb-3">
-    <div class="mb-4">
-        <label class="apple-section-title mb-1.5">Descrição do produto</label>
-        <input type="text" x-model="product.description" x-ref="descField"
+<div class="flex flex-wrap gap-3">
+    <div class="flex-[3_1_240px] min-w-0">
+        <label for="productDescription" class="block text-[13px] text-dg-300 mb-1.5">Descrição</label>
+        <input type="text" id="productDescription" x-model="product.description"
                placeholder="Ex: iPhone 16 Pro Max 256GB"
-               class="w-full px-4 py-3 bg-surface border border-border rounded-[10px] text-[15px] text-dg-100 outline-none focus:border-gray-900 focus:bg-surface-raised transition-colors">
+               class="w-full h-12 px-3.5 bg-surface border border-border-strong rounded-[10px] text-base text-dg-100 outline-none focus:border-dg-300 focus:ring-1 focus:ring-dg-300 transition-colors">
     </div>
-    <div class="grid grid-cols-1 {{ auth()->user()->canViewFinancials() ? 'sm:grid-cols-2' : '' }} gap-3">
-        @if(auth()->user()->canViewFinancials())
-        <div>
-            <label class="block text-xs font-semibold text-dg-100 uppercase tracking-wider mb-1.5">Custo (p/ comissão)</label>
-            <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-dg-500 text-base font-medium">R$</span>
-                <input type="text"
-                       :value="productCost > 0 ? fmt(productCost) : ''"
-                       @input="productCost = parseNum($event.target.value)"
-                       placeholder="Auto"
-                       class="w-full py-4 pl-11 pr-4 bg-surface border-2 border-border rounded-[10px] text-2xl font-bold text-dg-100 outline-none text-right focus:border-gray-900 focus:bg-surface-raised transition-colors">
-            </div>
-            <p class="text-[10px] text-dg-500 mt-1">Preenchido ao selecionar produto</p>
-        </div>
-        @endif
-        <div>
-            <label class="block text-xs font-semibold text-dg-100 uppercase tracking-wider mb-1.5">Preço de Venda *</label>
-            <div class="relative">
-                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-dg-500 text-base font-medium">R$</span>
-                <input type="text" x-model="product.priceInput" x-ref="priceField"
-                       placeholder="0,00"
-                       class="w-full py-4 pl-11 pr-4 bg-surface border-2 border-border rounded-[10px] text-2xl font-bold text-dg-100 outline-none text-right focus:border-gray-900 focus:bg-surface-raised transition-colors">
-            </div>
-        </div>
+    @if(auth()->user()->canViewFinancials())
+    <div class="flex-[1_1_130px] min-w-0">
+        <label for="productCost" class="block text-[13px] text-dg-300 mb-1.5">Custo (R$)</label>
+        <input type="text" inputmode="decimal" id="productCost"
+               :value="productCost > 0 ? fmt(productCost) : ''"
+               @change="productCost = parseNum($event.target.value)"
+               placeholder="Automático"
+               class="w-full h-12 px-3.5 bg-surface border rounded-[10px] text-right outline-none focus:border-dg-300 focus:ring-1 focus:ring-dg-300 transition-colors border-border-strong text-base font-semibold text-dg-100">
+    </div>
+    @endif
+    <div class="flex-[1_1_130px] min-w-0">
+        <label for="productPrice" class="block text-[13px] text-dg-300 mb-1.5">Preço de venda (R$)</label>
+        <input type="text" inputmode="decimal" id="productPrice" x-model="product.priceInput"
+               placeholder="0,00"
+               class="w-full h-12 px-3.5 bg-surface border rounded-[10px] text-right outline-none focus:border-dg-300 focus:ring-1 focus:ring-dg-300 transition-colors border-border-strong text-lg font-bold text-white">
     </div>
 </div>
