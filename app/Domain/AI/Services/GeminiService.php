@@ -24,6 +24,8 @@ class GeminiService
 
     private ?string $lastError = null;
 
+    private ?string $lastFinishReason = null;
+
     public function __construct()
     {
         $this->apiKey = (string) config('services.gemini.api_key');
@@ -57,8 +59,10 @@ class GeminiService
         ];
     }
 
-    public function generateContent(string $prompt, ?string $systemInstruction = null): ?string
+    public function generateContent(string $prompt, ?string $systemInstruction = null, int $maxOutputTokens = 16384, int $timeout = 60, int $maxAttempts = 3): ?string
     {
+        $this->lastFinishReason = null;
+
         if (! $this->isAvailable()) {
             $this->lastError = 'API key não configurada.';
             Log::warning('GeminiService: API key não configurada.');
@@ -80,12 +84,14 @@ class GeminiService
             return null;
         }
 
-        $body = $this->buildRequestBody($prompt, $systemInstruction);
-        $response = $this->sendRequest($body);
+        $body = $this->buildRequestBody($prompt, $systemInstruction, $maxOutputTokens);
+        $response = $this->sendRequest($body, timeout: $timeout, maxAttempts: $maxAttempts);
 
         if ($response === null) {
             return null;
         }
+
+        $this->lastFinishReason = $response['candidates'][0]['finishReason'] ?? null;
 
         return $this->extractText($response);
     }
@@ -151,21 +157,29 @@ class GeminiService
         return $this->parseJsonResponse($text);
     }
 
-    public function generateJson(string $prompt, ?string $systemInstruction = null): ?array
+    public function generateJson(string $prompt, ?string $systemInstruction = null, int $maxOutputTokens = 16384, int $timeout = 60, int $maxAttempts = 3): ?array
     {
         $jsonInstruction = ($systemInstruction ? $systemInstruction . "\n\n" : '')
             . 'Retorne APENAS JSON válido, sem markdown, sem ```json. Apenas o JSON puro e compacto.';
 
-        $text = $this->generateContent($prompt, $jsonInstruction);
+        $text = $this->generateContent($prompt, $jsonInstruction, $maxOutputTokens, $timeout, $maxAttempts);
 
         if ($text === null) {
+            return null;
+        }
+
+        // JSON cortado no meio perderia itens silenciosamente
+        if ($this->lastFinishReason === 'MAX_TOKENS') {
+            $this->lastError = 'O texto é longo demais para a IA processar de uma vez. Divida em partes menores.';
+            Log::warning('GeminiService: Resposta cortada por limite de tokens.');
+
             return null;
         }
 
         return $this->parseJsonResponse($text);
     }
 
-    private function buildRequestBody(string $prompt, ?string $systemInstruction = null): array
+    private function buildRequestBody(string $prompt, ?string $systemInstruction, int $maxOutputTokens): array
     {
         $body = [
             'contents' => [
@@ -177,7 +191,7 @@ class GeminiService
             ],
             'generationConfig' => [
                 'temperature' => 0.1,
-                'maxOutputTokens' => 16384,
+                'maxOutputTokens' => $maxOutputTokens,
                 'thinkingConfig' => [
                     'thinkingBudget' => 0,
                 ],
@@ -195,16 +209,15 @@ class GeminiService
         return $body;
     }
 
-    private function sendRequest(array $body, ?string $modelOverride = null): ?array
+    private function sendRequest(array $body, ?string $modelOverride = null, int $timeout = 60, int $maxAttempts = 3): ?array
     {
         $model = $modelOverride ?? $this->model;
         $url = "{$this->baseUrl}/{$model}:generateContent?key={$this->apiKey}";
-        $maxAttempts = 3;
         $baseDelay = 5;
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             try {
-                $response = Http::timeout(60)
+                $response = Http::timeout($timeout)
                     ->withHeaders(['Content-Type' => 'application/json'])
                     ->post($url, $body);
 
@@ -224,7 +237,9 @@ class GeminiService
                 ]);
 
                 if ($status === 429) {
-                    $this->lastError = 'API sobrecarregada (limite Google). Tente novamente em alguns minutos ou digite o IMEI manualmente.';
+                    $this->lastError = str_contains($errorBody, 'per day')
+                        ? 'A cota diária do Gemini acabou. Tente novamente amanhã ou digite o IMEI manualmente.'
+                        : 'API sobrecarregada (limite Google). Tente novamente em alguns minutos ou digite o IMEI manualmente.';
                 }
 
                 if ($status >= 500) {

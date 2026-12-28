@@ -46,6 +46,11 @@ class Supplier extends Model
         return $this->hasMany(Quotation::class);
     }
 
+    public function supplierLists(): HasMany
+    {
+        return $this->hasMany(SupplierList::class);
+    }
+
     public function importOrders(): HasMany
     {
         return $this->hasMany(\App\Domain\Import\Models\ImportOrder::class);

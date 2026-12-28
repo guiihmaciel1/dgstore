@@ -13,6 +13,7 @@ use App\Presentation\Http\Controllers\ReservationController;
 use App\Presentation\Http\Controllers\SaleController;
 use App\Presentation\Http\Controllers\StockController;
 use App\Presentation\Http\Controllers\SupplierController;
+use App\Presentation\Http\Controllers\SupplierListController;
 use App\Presentation\Http\Controllers\ValuationController;
 use App\Presentation\Http\Controllers\ImeiLookupController;
 use App\Presentation\Http\Controllers\ToolController;
@@ -439,6 +440,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('/contents/{content}', [MarketingController::class, 'updateContent'])->name('contents.update');
             Route::delete('/contents/{content}', [MarketingController::class, 'deleteContent'])->name('contents.destroy');
             Route::post('/contents/generate-ideas', [MarketingController::class, 'generateContentIdeas'])->name('contents.generate-ideas');
+
+            // Lista Fornecedores (preço de custo: só admin_geral)
+            Route::middleware('role:admin_geral')->prefix('supplier-lists')->name('supplier-lists.')->group(function () {
+                Route::get('/suppliers', [SupplierListController::class, 'suppliers'])->name('suppliers');
+                Route::get('/suppliers/{supplier}', [SupplierListController::class, 'show'])->name('show');
+                Route::post('/suppliers/{supplier}/preview', [SupplierListController::class, 'preview'])->name('preview');
+                Route::post('/suppliers/{supplier}/compare', [SupplierListController::class, 'compare'])->name('compare');
+                Route::post('/suppliers/{supplier}', [SupplierListController::class, 'store'])->name('store');
+                Route::get('/{list}', [SupplierListController::class, 'showList'])->name('list');
+                Route::delete('/{list}', [SupplierListController::class, 'destroy'])->name('destroy');
+            });
         });
 
         // Avaliação de Seminovos

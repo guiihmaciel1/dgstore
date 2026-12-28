@@ -42,10 +42,18 @@ class SupplierController extends Controller
         return view('suppliers.create');
     }
 
-    public function store(StoreSupplierRequest $request): RedirectResponse
+    public function store(StoreSupplierRequest $request): RedirectResponse|JsonResponse
     {
         $data = SupplierData::fromArray($request->validated());
         $supplier = $this->supplierService->create($data);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $supplier->id,
+                'name' => $supplier->name,
+                'origin' => $supplier->origin?->value,
+            ], 201);
+        }
 
         return redirect()
             ->route('suppliers.show', $supplier)

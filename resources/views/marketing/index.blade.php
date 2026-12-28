@@ -32,7 +32,7 @@
             </div>
 
             <!-- Tabs -->
-            <div style="display: flex; gap: 0.25rem; margin-bottom: 1.5rem; border-bottom: 2px solid rgba(255,255,255,0.06); padding-bottom: 0;">
+            <div style="display: flex; gap: 0.25rem; margin-bottom: 1.5rem; box-shadow: inset 0 -2px rgba(255,255,255,0.06); padding-bottom: 2px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none;">
                 <button @click="tab = 'used'" type="button"
                         :style="tab === 'used'
                             ? 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; border: none; cursor: pointer; background: transparent; color: #e3e3e3; border-bottom: 2px solid #e3e3e3; margin-bottom: -2px;'
@@ -51,7 +51,19 @@
                             : 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; background: transparent; color: #818181; border-bottom: 2px solid transparent; margin-bottom: -2px;'">
                     Repasses
                 </button>
+                @if(auth()->user()->role->isAdminGeral())
+                <button @click="tab = 'suppliers'" type="button"
+                        :style="tab === 'suppliers'
+                            ? 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; border: none; cursor: pointer; background: transparent; color: #e3e3e3; border-bottom: 2px solid #e3e3e3; margin-bottom: -2px;'
+                            : 'padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; background: transparent; color: #818181; border-bottom: 2px solid transparent; margin-bottom: -2px;'">
+                    Lista Fornecedores
+                </button>
+                @endif
             </div>
+
+            @if(auth()->user()->role->isAdminGeral())
+                @include('marketing.partials.supplier-lists-tab')
+            @endif
 
             {{-- ============================================================ --}}
             {{-- ABA 1: TABELA DE PRECOS --}}
@@ -1193,6 +1205,9 @@
     </div>
 
     @include('marketing.partials.supplier-compare-script')
+    @if(auth()->user()->role->isAdminGeral())
+        @include('marketing.partials.supplier-lists-script')
+    @endif
 
     <script>
     function copyText(btn, text) {
