@@ -72,6 +72,7 @@
                 <button type="button" class="sl-btn sl-btn-primary" @click="save()" :disabled="busy" x-text="saving ? 'Salvando...' : 'Salvar lista'"></button>
             </div>
         </div>
+        <div x-show="review && review.notice" style="margin-top: 0.625rem; font-size: 0.8rem; color: #fbbf24;" x-text="review ? review.notice : ''"></div>
         <div x-show="looksPartial()" style="margin-top: 0.625rem; font-size: 0.8rem; color: #fca5a5;">
             Mais da metade dos itens da última lista não apareceu nesta. Se o fornecedor mandou só uma parte, marque "Lista parcial".
         </div>

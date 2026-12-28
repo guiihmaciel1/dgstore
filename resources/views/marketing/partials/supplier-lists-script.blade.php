@@ -131,7 +131,8 @@ function supplierLists() {
 
         recompare(rows = null) {
             return this.run(async () => {
-                this.review = await this.request(base + '/suppliers/' + this.supplierId + '/compare', 'POST', this.payload(rows));
+                const notice = this.review.notice;
+                this.review = { ...await this.request(base + '/suppliers/' + this.supplierId + '/compare', 'POST', this.payload(rows)), notice };
             });
         },
 

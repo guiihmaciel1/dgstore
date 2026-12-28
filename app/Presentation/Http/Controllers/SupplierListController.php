@@ -9,6 +9,7 @@ use App\Domain\Supplier\Models\Supplier;
 use App\Domain\Supplier\Models\SupplierList;
 use App\Domain\Supplier\Services\SupplierListAiParser;
 use App\Domain\Supplier\Services\SupplierListService;
+use App\Domain\Supplier\Services\SupplierListTextParser;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ class SupplierListController extends Controller
     public function __construct(
         private readonly SupplierListService $lists,
         private readonly SupplierListAiParser $parser,
+        private readonly SupplierListTextParser $textParser,
     ) {}
 
     public function suppliers(): JsonResponse
@@ -76,18 +78,25 @@ class SupplierListController extends Controller
             'raw_text.max' => 'O texto é longo demais. Divida em partes e marque "lista parcial".',
         ]);
 
-        if (! $this->parser->isAvailable()) {
-            return response()->json(['message' => 'A IA não está configurada.'], 503);
-        }
-
         // A leitura pode levar mais que o limite padrão do PHP
         set_time_limit(120);
 
         $latest = $this->lists->latest($supplier);
-        $parsed = $this->parser->parse($supplier, $data['raw_text'], $latest?->items ?? collect());
+        $notice = null;
+        $parsed = $this->parser->isAvailable()
+            ? $this->parser->parse($supplier, $data['raw_text'], $latest?->items ?? collect())
+            : null;
 
+        // Gemini fora do ar ou sem cota: tenta os leitores de formato fixo
         if ($parsed === null) {
-            return response()->json(['message' => $this->parser->getLastError()], 502);
+            $error = $this->parser->getLastError();
+            $parsed = $this->textParser->parse($supplier, $data['raw_text']);
+
+            if ($parsed === []) {
+                return response()->json(['message' => $error], 502);
+            }
+
+            $notice = 'O Gemini não respondeu, então a lista foi lida sem IA. Confira se não faltou nenhum item.';
         }
 
         if ($parsed === []) {
@@ -96,7 +105,7 @@ class SupplierListController extends Controller
 
         $parsed = $this->lists->adoptKnownNames($latest, $parsed);
 
-        return $this->comparison($latest, $parsed, (bool) $data['is_partial']);
+        return $this->comparison($latest, $parsed, (bool) $data['is_partial'], $notice);
     }
 
     /**
@@ -171,12 +180,13 @@ class SupplierListController extends Controller
         ]);
     }
 
-    private function comparison(?SupplierList $latest, array $parsed, bool $isPartial): JsonResponse
+    private function comparison(?SupplierList $latest, array $parsed, bool $isPartial, ?string $notice = null): JsonResponse
     {
         $rows = $this->lists->compare($latest, $parsed, $isPartial);
 
         return response()->json([
             'base_list_id' => $latest?->id,
+            'notice' => $notice,
             'rows' => $rows,
             'counts' => $this->lists->counts($rows),
             'previous_available' => $latest ? $latest->items->where('available', true)->count() : 0,
