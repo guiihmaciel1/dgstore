@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\News\Services\AppleNewsService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -14,7 +15,10 @@ Schedule::command('finance:mark-overdue')->dailyAt('00:10');
 Schedule::command('sessions:prune')->dailyAt('01:00');
 Schedule::command('crm:check-overdue-deals')->hourly()->when(fn () => config('crm.pipeline_enabled'));
 Schedule::command('imports:check-delayed')->dailyAt('08:05');
-Schedule::command('news:fetch-apple')->hourly();
+// Traduz com o Gemini (cota diária curta): 3x ao dia, ou na hora seguinte se o cache foi limpo (deploy)
+Schedule::command('news:fetch-apple')->hourly()->when(
+    fn () => in_array(now()->hour, [7, 12, 18], true) || app(AppleNewsService::class)->getCached() === []
+);
 Schedule::command('db:backup')->dailyAt('03:00');
 Schedule::command('dollar:reset')->dailyAt('00:01');
 Schedule::command('dollar:fetch-cp')->everyThirtyMinutes();

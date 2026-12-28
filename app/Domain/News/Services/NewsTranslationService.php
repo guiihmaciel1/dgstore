@@ -12,7 +12,7 @@ class NewsTranslationService
 {
     private const CACHE_PREFIX = 'news_translation:';
     private const CACHE_TTL_HOURS = 48;
-    private const BATCH_SIZE = 10;
+    private const BATCH_SIZE = 20;
 
     public function __construct(
         private readonly GeminiService $geminiService,

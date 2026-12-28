@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 class AppleNewsService
 {
     private const CACHE_KEY = 'apple_news_items';
-    private const CACHE_TTL_MINUTES = 120;
+    private const CACHE_TTL_MINUTES = 1440;
     private const MAX_ITEMS = 20;
     private const TIMEOUT_SECONDS = 10;
 
