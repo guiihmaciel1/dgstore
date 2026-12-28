@@ -17,6 +17,43 @@
 <div x-show="tab === 'suppliers'" x-cloak x-data="supplierLists()"
      x-init="$watch('tab', v => v === 'suppliers' && loadSuppliers()); if (tab === 'suppliers') loadSuppliers()">
 
+    {{-- Onde está mais barato --}}
+    <div class="sl-card" style="padding: 0.875rem; margin-bottom: 1rem;">
+        <label for="sl-price-search" style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; font-weight: 700; color: #e3e3e3;">Onde está mais barato?</label>
+        <div class="sl-bar">
+            <input id="sl-price-search" type="text" class="sl-input" style="flex: 1; min-width: 0;" maxlength="150" autocomplete="off"
+                   x-model="priceQuery" @input.debounce.350ms="searchPrices()" @keydown.enter.prevent="searchPrices()"
+                   placeholder="Ex.: 18 pro max bordo 256gb">
+            <button type="button" class="sl-btn" x-show="priceQuery" @click="priceQuery = ''; searchPrices()">Limpar</button>
+        </div>
+        <div aria-live="polite">
+            <div x-show="priceError" class="sl-note" style="margin-top: 0.625rem; font-size: 0.8rem; color: #fca5a5;" x-text="priceError"></div>
+            <div x-show="priceResults && !priceResults.length" style="margin-top: 0.75rem; font-size: 0.8125rem; color: #a4a4a4;">
+                Nenhum fornecedor tem esse produto na lista atual. Tente com menos palavras, por exemplo sem a cor.
+            </div>
+            <div x-show="priceResults && priceResults.length" style="margin-top: 0.75rem;">
+                <template x-for="(r, i) in (priceResults || [])" :key="r.id">
+                    <div>
+                        <div x-show="r.used && (i === 0 || !priceResults[i - 1].used)" style="padding: 0.75rem 0.25rem 0.375rem; font-size: 0.75rem; font-weight: 700; color: #a4a4a4;">Seminovos</div>
+                        <div class="sl-row" style="flex-wrap: nowrap; padding-left: 0.25rem; padding-right: 0.25rem;">
+                            <span class="sl-name" style="flex-basis: 0;">
+                                <span style="font-weight: 700;" x-text="r.supplier"></span>
+                                <span class="sl-note" style="color: #a4a4a4;" x-text="r.name + (r.quantity ? ' · ' + r.quantity + ' un' : '')"></span>
+                                <span class="sl-note" :style="{ color: daysOld(r.seen_at) > 2 ? '#fbbf24' : '#818181' }" x-text="listAge(r.seen_at)"></span>
+                                <span x-show="r.no_capacity" class="sl-note" style="color: #fbbf24;">A lista não informa a capacidade. Confirme antes de comprar.</span>
+                            </span>
+                            <span style="text-align: right; flex-shrink: 0;">
+                                <span style="font-size: 0.9375rem; font-weight: 700;" :style="{ color: isCheapest(r) ? '#4ade80' : '#e3e3e3' }" x-text="money(r.price, 'BRL')"></span>
+                                <span class="sl-note" :style="{ color: isCheapest(r) ? '#4ade80' : '#818181' }" x-text="priceGap(r)"></span>
+                                <span x-show="r.price_usd" class="sl-note" x-text="r.price_usd ? money(r.price_usd, 'USD') + (r.freight_percent ? ' + ' + r.freight_percent + '% frete' : '') : ''"></span>
+                            </span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
     {{-- Fornecedor --}}
     <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
         <select class="sl-input" style="flex: 1; min-width: 220px; max-width: 360px;" aria-label="Fornecedor"

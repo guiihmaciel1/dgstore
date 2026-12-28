@@ -20,12 +20,14 @@ namespace App\Domain\Supplier\Services;
  * ⌚ APPLE WATCH SE 2
  * ⬛ Midnight • 40mm - R$ 1.200,00   ← detalhe depois do "•" entra na variante
  *
+ * ❌ na linha marca o item como indisponível; "% bateria" marca como seminovo.
+ *
  * Nome gerado: "IPHONE 18 PRO MAX 256GB - PRETO".
  */
 class BrBlockQuotationParser
 {
     /** Ícones que abrem um bloco de produto. */
-    private const HEADER_ICONS = ['📱', '💻', '🎧', '⌚', '🔊', '📲', '🖥', '⌨', '🖱', '🔋', '🎮'];
+    private const HEADER_ICONS = ['📱', '💻', '🎧', '⌚', '🔊', '📲', '🖥', '⌨', '🖱', '🔋', '🎮', '🤖'];
 
     private const PRODUCT_WORDS = '/^(?:IPHONE|IPAD|MACBOOK|MAC\b|AIRPODS?|APPLE\s*WATCH|JBL|CHARGE|FLIP|GO\s*\d|CLIP|BOOMBOX|XTREME|PULSE)/iu';
 
@@ -42,6 +44,14 @@ class BrBlockQuotationParser
             $line = $this->clean($rawLine);
 
             if ($line === '' || preg_match('/^[\-—━_=•\s]+$/u', $line)) {
+                continue;
+            }
+
+            // "88% saúde bateria": aparelho usado
+            if ($header && preg_match('/\d+\s*%.*bateria|bateria.*\d+\s*%/iu', $line)) {
+                if (! str_ends_with($header['name'], ' SEMINOVO')) {
+                    $header['name'] .= ' SEMINOVO';
+                }
                 continue;
             }
 
@@ -70,13 +80,21 @@ class BrBlockQuotationParser
             }
 
             $variant = $this->normalizeName($text);
-            $name = $variant === '' ? $header['name'] : $header['name'] . ' - ' . $variant;
+            $category = $header['category'];
+
+            if ($variant !== '' && preg_match(self::PRODUCT_WORDS, $variant)) {
+                // "✨ AirPods 4 ANC ... R$ 1.100,00": produto e preço na mesma linha
+                $name = $variant;
+                $category = $this->category($variant);
+            } else {
+                $name = $variant === '' ? $header['name'] : $header['name'] . ' - ' . $variant;
+            }
 
             $items[] = [
-                'category' => $header['category'],
+                'category' => $category,
                 'product_name' => $name,
                 'unit_price' => $price,
-                'available' => true,
+                'available' => preg_match('/❌|🚫/u', $rawLine) !== 1,
             ];
         }
 
@@ -94,6 +112,11 @@ class BrBlockQuotationParser
             if (str_starts_with($rawLine, $icon)) {
                 return preg_match('/\pL/u', $text) === 1;
             }
+        }
+
+        // "✨ H50 Pro — 110 W": enfeite que também abre produto; sem número é só título
+        if (str_starts_with($rawLine, '✨') && preg_match('/\pL.*\d|\d.*\pL/u', $text)) {
+            return true;
         }
 
         return preg_match(self::PRODUCT_WORDS, $text) === 1;
@@ -114,6 +137,8 @@ class BrBlockQuotationParser
     private function normalizeName(string $text): string
     {
         $text = str_replace(['•', '”', '″', 'Ô', 'ô'], [' ', '"', '"', 'O', 'o'], $text);
+        // "Silver ……… R$": pontilhado até o preço; "18 Pro Max — 256 GB": separador
+        $text = preg_replace('/[….]{2,}|…|\s[—–|]\s/u', ' ', $text);
         $text = preg_replace('/(\d+)\s*gb\b/iu', '$1GB', $text);
         $text = preg_replace('/(\d+)\s*tb\b/iu', '$1TB', $text);
         $text = preg_replace('/(\d+)\s*mm\b/iu', '$1MM', $text);

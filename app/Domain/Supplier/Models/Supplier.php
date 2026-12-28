@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -49,6 +50,12 @@ class Supplier extends Model
     public function supplierLists(): HasMany
     {
         return $this->hasMany(SupplierList::class);
+    }
+
+    /** Situação atual do fornecedor. */
+    public function latestList(): HasOne
+    {
+        return $this->hasOne(SupplierList::class)->latestOfMany(['created_at', 'id']);
     }
 
     public function importOrders(): HasMany

@@ -444,6 +444,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             // Lista Fornecedores (preço de custo: só admin_geral)
             Route::middleware('role:admin_geral')->prefix('supplier-lists')->name('supplier-lists.')->group(function () {
                 Route::get('/suppliers', [SupplierListController::class, 'suppliers'])->name('suppliers');
+                Route::get('/search', [SupplierListController::class, 'search'])->name('search');
                 Route::get('/suppliers/{supplier}', [SupplierListController::class, 'show'])->name('show');
                 Route::post('/suppliers/{supplier}/preview', [SupplierListController::class, 'preview'])->name('preview');
                 Route::post('/suppliers/{supplier}/compare', [SupplierListController::class, 'compare'])->name('compare');

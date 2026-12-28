@@ -21,6 +21,7 @@ function supplierLists() {
         filter: 'all', search: '', showRaw: false,
         busy: false, interpreting: false, saving: false,
         error: '', notice: '',
+        priceQuery: '', priceResults: null, priceError: '', priceSeq: 0,
 
         async request(url, method = 'GET', body = null) {
             let res;
@@ -67,6 +68,42 @@ function supplierLists() {
                 this.suppliers = await this.request(base + '/suppliers');
                 this.loaded = true;
             });
+        },
+
+        // Independente do run(): dá para pesquisar no meio de uma conferência
+        async searchPrices() {
+            const seq = ++this.priceSeq;
+            const q = this.priceQuery.trim();
+            this.priceError = '';
+            if (q.length < 2) { this.priceResults = null; return; }
+            try {
+                const results = await this.request(base + '/search?q=' + encodeURIComponent(q));
+                if (seq === this.priceSeq) this.priceResults = results;
+            } catch (e) {
+                if (seq === this.priceSeq) { this.priceResults = null; this.priceError = e.message; }
+            }
+        },
+
+        // Compara novo com novo e seminovo com seminovo; sem capacidade não vale como o mais barato
+        cheapestOf(r) {
+            const same = (this.priceResults || []).filter(x => x.used === r.used);
+            const sure = same.filter(x => !x.no_capacity);
+            return Math.min(...(sure.length ? sure : same).map(x => x.price));
+        },
+        isCheapest(r) { return !r.no_capacity && r.price === this.cheapestOf(r); },
+        priceGap(r) {
+            if (this.isCheapest(r)) return 'Mais barato';
+            const diff = r.price - this.cheapestOf(r);
+            return diff > 0 ? '+' + this.money(diff, 'BRL') : '';
+        },
+
+        daysOld(value) {
+            const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            return Math.round((day(new Date()) - day(new Date(value))) / 86400000);
+        },
+        listAge(value) {
+            const days = this.daysOld(value);
+            return 'Lista de ' + (days <= 0 ? 'hoje' : days === 1 ? 'ontem' : this.formatDate(value, true) + ' (há ' + days + ' dias)');
         },
 
         supplierLabel(s) {
@@ -163,6 +200,7 @@ function supplierLists() {
                     this.isPartial = false;
                     this.applyState(data);
                     this.notice = 'Lista salva.';
+                    this.searchPrices();
                 } finally {
                     this.saving = false;
                 }
@@ -182,6 +220,7 @@ function supplierLists() {
             return this.run(async () => {
                 this.applyState(await this.request(base + '/' + h.id, 'DELETE'));
                 this.notice = 'Lista desfeita.';
+                this.searchPrices();
             });
         },
 

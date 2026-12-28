@@ -10,6 +10,7 @@ use App\Domain\Supplier\Models\SupplierList;
 use App\Domain\Supplier\Services\SupplierListAiParser;
 use App\Domain\Supplier\Services\SupplierListService;
 use App\Domain\Supplier\Services\SupplierListTextParser;
+use App\Domain\Supplier\Services\SupplierPriceSearch;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,16 @@ class SupplierListController extends Controller
             'origin' => $s->origin?->value,
             'last_list_at' => $s->supplier_lists_max_created_at,
         ]));
+    }
+
+    /**
+     * Onde o produto está mais barato, entre as listas atuais.
+     */
+    public function search(Request $request, SupplierPriceSearch $search): JsonResponse
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:150']]);
+
+        return response()->json($search->search($data['q']));
     }
 
     public function show(Supplier $supplier): JsonResponse

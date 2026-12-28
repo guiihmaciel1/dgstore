@@ -83,7 +83,7 @@ Exemplo: [[12,"IPHONE","IPHONE 17 PRO MAX 256GB - AZUL",8100,"BRL",null,1],[null
 POSIÇÕES:
 - ref: número do item em ITENS CONHECIDOS quando for exatamente o mesmo produto (mesmo modelo, capacidade, tamanho, cor e condição), mesmo que escrito de outro jeito ou em outro idioma. Se não houver correspondência certa, null. Nunca repita um ref.
 - category: grupo curto em maiúsculo (IPHONE, IPAD, MACBOOK, APPLE WATCH, AIRPODS, ACESSÓRIOS, PERFUMES, etc.)
-- name: nome completo em MAIÚSCULO no formato "MODELO CAPACIDADE - COR". Expanda abreviações (17 PM = IPHONE 17 PRO MAX). Escreva a cor em português; se a lista não disser a cor, omita o " - COR". Se o item for usado, seminovo, swap, CPO, vitrine ou tiver chip/região específica, inclua isso no modelo, antes do " - ". Lacrado é o padrão e não precisa aparecer. Não inclua saúde da bateria no nome.
+- name: nome completo em MAIÚSCULO no formato "MODELO CAPACIDADE - COR". Expanda abreviações (17 PM = IPHONE 17 PRO MAX). Escreva a cor em português; se a lista não disser a cor, omita o " - COR". Se o item for usado, seminovo, swap, CPO, vitrine ou tiver chip/região específica, inclua isso no modelo, antes do " - ". Lacrado é o padrão e não precisa aparecer. Se a lista informar a saúde da bateria (ex.: 88%), o item é usado: inclua SEMINOVO no modelo, mas não a porcentagem.
 - price: número. "8.100" em lista brasileira = 8100. Sem preço = null
 - currency: "BRL" ou "USD". Sem símbolo que indique outra moeda, use "{$defaultCurrency}"
 - quantity: quantidade disponível quando informada; senão null
